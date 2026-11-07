@@ -98,7 +98,8 @@ https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 | Languages other than English | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | installed in the language of the download since v0.4.2 |
 | Weldments, Tube &amp; Pipe, Cable &amp; Harness, Inventor Studio | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | testers who use them are welcome |
 | Inventor Nastran | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | works when installed by hand into the Inventor prefix |
-| Vault Basic client, Tolerance Analysis | <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned |  |
+| Vault Basic client (Vault Explorer, Vault add-in in Inventor) | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | first tests with Inventor 2027: open from Vault, check out, check in; installed into the Inventor prefix from its Create Installer, started with `INV_APP=vault` - [details](docs/arch-hyprland.md#vault-basic-2027-client-vault-explorer--inventors-vault-add-in) |
+| Tolerance Analysis | <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned |  |
 | Native Wayland | <img src="docs/images/status/broken.svg" width="16" alt="">&nbsp;Not working | Inventor runs through XWayland |
 
 **[Full list with every feature and its notes →](docs/compatibility.md)** &nbsp;·&nbsp; Found something that does not work? See [Reporting problems](#reporting-problems).
