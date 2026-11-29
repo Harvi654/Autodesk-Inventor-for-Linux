@@ -86,9 +86,11 @@ if grep -qs '"prerequisite:dotnet48"' "$WINEPREFIX/.odis-install-state.json" && 
 fi
 
 # The adskidmgr:// login callback (adskidmgr-callback.sh, started by the
-# browser) must reach THIS prefix - tell it which one is running.
-ACTIVE_PREFIX_FILE="${XDG_RUNTIME_DIR:-/tmp}/inventor-on-linux.prefix"
-echo "$WINEPREFIX" > "$ACTIVE_PREFIX_FILE"
+# browser) must reach THIS prefix and its wineserver - tell it which prefix
+# and which Wine are running (scripts/lib/active-session.sh).
+. "$SCRIPTS_DIR/lib/active-session.sh"
+ACTIVE_PREFIX_FILE="$(inv_active_session_file)"
+inv_write_active_session "$WINEPREFIX" "$(dirname "$(command -v wine)")"
 
 cleanup() { info "shutting down Wine prefix"; wineserver -k 2>/dev/null; rm -f "$ACTIVE_PREFIX_FILE"; }
 trap cleanup EXIT
