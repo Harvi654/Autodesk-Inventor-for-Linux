@@ -39,7 +39,7 @@ copy() { rsync -rlt --info=progress2 --no-inc-recursive "$@"; }
 # -----------------------------------------------------------------------------
 step "Preflight checks..."
 for c in wine wineserver winetricks rsync curl sha256sum; do
-    command -v "$c" >/dev/null || die "$c not found - run scripts/phase0-setup.sh"
+    command -v "$c" >/dev/null || die "$c not found - run scripts/phase0-setup.sh (winetricks: install it with your package manager, the installer does not need it)"
 done
 [ -f "$WIN_INV/Bin/Inventor.exe" ] || die "Inventor not found at $WIN_INV (is $WIN_ROOT mounted?)"
 detect_source_versions

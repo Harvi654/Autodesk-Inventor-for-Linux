@@ -38,8 +38,7 @@ else
 fi
 
 hdr "Packages"
-if grep -qE '^\[multilib\]' /etc/pacman.conf 2>/dev/null; then ok "multilib enabled"; else warn "[multilib] not enabled in /etc/pacman.conf"; fi
-for p in wine wine-staging wine-mono wine-gecko winetricks hivex rsync imagemagick mingw-w64-gcc xdg-utils vulkan-icd-loader lib32-vulkan-icd-loader; do
+for p in rsync imagemagick 7zip cabextract xdg-utils vulkan-icd-loader gnutls freetype2; do
     v="$(pacman -Q "$p" 2>/dev/null)" && info "$v" || info "($p not installed)"
 done
 
@@ -60,7 +59,7 @@ if have wine; then
 else
     bad "wine not installed"
 fi
-have winetricks && ok "winetricks" || bad "winetricks missing"
+have winetricks && info "winetricks: $(command -v winetricks) (only rebuild-prefix.sh needs it)"
 if [ "$INV_DXVK" = system ]; then
     have setup_dxvk && ok "setup_dxvk ($(command -v setup_dxvk))" || bad "INV_DXVK=system but setup_dxvk is missing"
 elif [ "$INV_DXVK" = none ]; then

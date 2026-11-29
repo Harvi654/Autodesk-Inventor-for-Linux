@@ -43,8 +43,6 @@ class ArchPackages(unittest.TestCase):
                            ("vulkaninfo", FAKE_TOOL), ("wine", FAKE_TOOL)):
             (self.bin / name).write_text(text)
             (self.bin / name).chmod(0o755)
-        self.conf = self.root / "pacman.conf"
-        self.conf.write_text("[options]\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n")
         self.installed = self.root / "installed"
         self.log = self.root / "log"
 
@@ -52,7 +50,7 @@ class ArchPackages(unittest.TestCase):
         self.installed.write_text("".join(p + "\n" for p in installed))
         env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
         env.update(HOME=str(self.root), PATH=fixture_path(self.bin), INV_DISTRO="arch",
-                   INV_PACMAN_CONF=str(self.conf), FAKE_INSTALLED=str(self.installed),
+                   FAKE_INSTALLED=str(self.installed),
                    FAKE_LOG=str(self.log), INV_WINE_HOME=str(self.root / "no-winum"),
                    INV_LOGDIR=str(self.root / "logs"))
         if gui:
@@ -69,9 +67,16 @@ class ArchPackages(unittest.TestCase):
         self.log.unlink()
         return line.split("--needed", 1)[1].split()
 
-    def test_nothing_missing_no_update(self):
+    def test_runtime_list_only(self):
+        # winum brings Wine; no system Wine, no 32-bit or build packages
         pkgs = self.all_packages()
         self.assertIn("vulkan-intel", pkgs)
+        for p in pkgs:
+            self.assertFalse(p.startswith(("wine", "lib32-")) or p in
+                             ("winetricks", "mingw-w64-gcc", "base-devel", "flex", "bison", "vulkan-headers"), p)
+
+    def test_nothing_missing_no_update(self):
+        pkgs = self.all_packages()
         r = self.run_phase0(installed=pkgs)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("all packages are installed - the system is not updated", r.stdout + r.stderr)
