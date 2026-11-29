@@ -1,0 +1,6 @@
+# Keys that sign this project's release tags (v*), for git verify-tag
+# (gpg.ssh.allowedSignersFile). scripts/update-project.sh reads this file
+# from the checkout it is updating *from*, so a new key is trusted only
+# after a release signed by a key listed here adds it. get.sh carries the
+# same line for the first download.
+202698022+Harvi654@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINQ2fPx3TeLQY5aVN5jLI5XOXNIuFw+YKnmgxQLU3QCd

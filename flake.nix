@@ -343,6 +343,9 @@
                 pkgs.gawk
                 pkgs.util-linux
                 pkgs.glibc.bin # iconv for the synthetic .NET setup logs
+                # release tag signatures (tests/test_release_tags.py)
+                pkgs.git
+                pkgs.openssh
               ];
             }
             ''
