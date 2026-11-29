@@ -1,0 +1,85 @@
+# Autodesk downloads and unpacked install images, for scripts/install.sh.
+#
+# Sourced after common.sh (info, warn, COMMON_DIR). Needs CACHE (where
+# downloads are unpacked) and REQ_MEDIA_GB (requirements.env) set by the
+# caller.
+
+kind_of() {   # product | update | ""
+    python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import odis; print(odis.image_kind(sys.argv[2]) or "")' \
+        "$COMMON_DIR" "$1" 2>/dev/null || true
+}
+
+# A folder that is (or contains, a few levels down) an install image or update
+find_image() {
+    local d="$1" m
+    [ -n "$(kind_of "$d")" ] && { echo "$d"; return; }
+    while IFS= read -r m; do
+        m="$(dirname "$(dirname "$m")")"            # .../IMAGE/manifest/app.inventor.xml
+        [ -n "$(kind_of "$m")" ] && { echo "$m"; return; }
+    done < <(find "$d" -maxdepth 4 -path '*/manifest/app.inventor.xml' 2>/dev/null)
+    while IFS= read -r m; do
+        m="$(dirname "$m")"
+        [ -n "$(kind_of "$m")" ] && { echo "$m"; return; }
+    done < <(find "$d" -maxdepth 3 \( -name setup.xml -o -name bundleManifest.xml \) 2>/dev/null)
+    return 0
+}
+
+download_group() {   # ..._db_001_002.exe -> ..._db
+    local name
+    name="$(basename "${1%.*}")"
+    echo "${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
+}
+
+# Unpack Autodesk .exe/.7z downloads (7-Zip self-extractors) into one folder
+# in $CACHE and print the install image in it ("" when it is not one).
+#
+# Browser download = a small ..._001_002.exe (the self-extractor) plus
+# ..._002_002.7z (the data): only the .7z is unpacked, the .exe adds
+# nothing. Given only the .exe, the .7z next to it is used. An unpacked
+# copy is reused only while it still holds an image: one without (an
+# interrupted or wrong unpack from an earlier run, issue #47) is unpacked
+# again instead of being skipped on every run.
+unpack() {
+    local group dest f img parts=() f7=() out
+    group="$(download_group "$1")"
+    dest="$CACHE/$group"
+    for f in "$@"; do case "${f,,}" in *.7z) f7+=("$f") ;; esac; done
+    if [ ${#f7[@]} -eq 0 ]; then
+        for f in "$@"; do
+            while IFS= read -r out; do
+                [ "$(download_group "$out")" = "$group" ] && f7+=("$out")
+            done < <(find "$(dirname "$f")" -maxdepth 1 -type f -iname '*.7z' 2>/dev/null | sort)
+        done
+        if [ ${#f7[@]} -gt 0 ]; then
+            mapfile -t f7 < <(printf '%s\n' "${f7[@]}" | sort -u)
+        fi
+    fi
+    if [ ${#f7[@]} -gt 0 ]; then parts=("${f7[@]}"); else parts=("$@"); fi
+    if [ -f "$dest/.unpacked" ]; then
+        img="$(find_image "$dest")"
+        if [ -n "$img" ]; then echo "$img"; return 0; fi
+        warn "$dest holds no install image (an earlier unpack was incomplete) - unpacking again"
+    fi
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    for f in "${parts[@]}"; do
+        info "unpacking $(basename "$f") (several minutes, up to ${REQ_MEDIA_GB} GB)" >&2
+        if ! out="$(7z x -y -o"$dest" "$f" 2>&1)"; then
+            # a .7z that does not unpack is a real problem (damaged or
+            # incomplete download, full disk); an .exe that is not a 7-Zip
+            # archive (e.g. Autodesk's web "Install" .exe) is just not ours
+            case "${f,,}" in
+                *.7z) warn "7-Zip could not unpack $(basename "$f"): $(printf '%s\n' "$out" | grep -E -i 'error|cannot|unsupported|space' | head -3 | tr '\n' ' ')" ;;
+            esac
+            rm -rf "$dest"
+            return 0
+        fi
+    done
+    img="$(find_image "$dest")"
+    if [ -z "$img" ]; then
+        rm -rf "$dest"
+        return 0
+    fi
+    touch "$dest/.unpacked"
+    echo "$img"
+}

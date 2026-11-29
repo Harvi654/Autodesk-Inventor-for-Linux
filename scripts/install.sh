@@ -125,50 +125,7 @@ if [ -n "${INV_GUI:-}" ]; then
 fi
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media"
 
-kind_of() {   # product | update | ""
-    python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import odis; print(odis.image_kind(sys.argv[2]) or "")' \
-        "$COMMON_DIR" "$1" 2>/dev/null || true
-}
-
-# A folder that is (or contains, a few levels down) an install image or update
-find_image() {
-    local d="$1" m
-    [ -n "$(kind_of "$d")" ] && { echo "$d"; return; }
-    while IFS= read -r m; do
-        m="$(dirname "$(dirname "$m")")"            # .../IMAGE/manifest/app.inventor.xml
-        [ -n "$(kind_of "$m")" ] && { echo "$m"; return; }
-    done < <(find "$d" -maxdepth 4 -path '*/manifest/app.inventor.xml' 2>/dev/null)
-    while IFS= read -r m; do
-        m="$(dirname "$m")"
-        [ -n "$(kind_of "$m")" ] && { echo "$m"; return; }
-    done < <(find "$d" -maxdepth 3 \( -name setup.xml -o -name bundleManifest.xml \) 2>/dev/null)
-    return 0
-}
-
-# Unpack Autodesk .exe/.7z downloads (7-Zip self-extractors) into one folder
-unpack() {
-    local name dest f
-    name="$(basename "${1%.*}")"
-    name="${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"   # ..._db_001_002 -> ..._db
-    dest="$CACHE/$name"
-    # Browser download = a small ..._001_002.exe (the self-extractor) plus
-    # ..._002_002.7z (the data): unpack the .7z, the .exe adds nothing
-    local parts=() f7=()
-    for f in "$@"; do case "${f,,}" in *.7z) f7+=("$f") ;; esac; done
-    if [ ${#f7[@]} -gt 0 ]; then parts=("${f7[@]}"); else parts=("$@"); fi
-    if [ ! -f "$dest/.unpacked" ]; then
-        mkdir -p "$dest"
-        for f in "${parts[@]}"; do
-            info "unpacking $(basename "$f") (several minutes, up to ${REQ_MEDIA_GB} GB)" >&2
-            if ! 7z x -y -o"$dest" "$f" >/dev/null 2>&1; then
-                # not a 7-Zip archive (e.g. Autodesk's web "Install" .exe): not ours
-                rm -rf "$dest"; return 0
-            fi
-        done
-        touch "$dest/.unpacked"
-    fi
-    find_image "$dest"
-}
+. "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack
 
 step "Checking..."
 [ "$EUID" -ne 0 ] || die "run this as your normal user, not with sudo - it asks for the password itself"
@@ -195,11 +152,11 @@ media_needed() {
         if [ -d "$a" ]; then
             [ -n "$(find_image "$a")" ] && continue
             while IFS= read -r f; do
-                name="$(basename "${f%.*}")"; name="${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
+                name="$(download_group "$f")"
                 [ -f "$CACHE/$name/.unpacked" ] || return 0
             done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \))
         else
-            name="$(basename "${a%.*}")"; name="${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
+            name="$(download_group "$a")"
             [ -f "$CACHE/$name/.unpacked" ] || return 0
         fi
     done
@@ -260,7 +217,7 @@ done
 # group multi-part downloads (..._001_002, ..._002_002) and unpack each group
 declare -A DLGROUPS=()
 for f in "${EXES[@]}"; do
-    g="$(basename "${f%.*}")"; g="${g%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
+    g="$(download_group "$f")"
     DLGROUPS["$g"]+="$f"$'\n'
 done
 for g in "${!DLGROUPS[@]}"; do
