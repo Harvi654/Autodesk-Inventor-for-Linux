@@ -69,9 +69,10 @@ TARBALL="$TMP/$INV_WINE_NAME.tar.xz"
     got      $GOT"
         ok "SHA-256 matches wine/SHA256SUMS"
     else
-        curl -fsSL --retry 3 -o "$TMP/sum" "$INV_WINE_URL/$TAG/$INV_WINE_NAME.tar.xz.sha256" || die "no checksum file on the release"
-        [ "$GOT" = "$(cut -d' ' -f1 "$TMP/sum")" ] || die "checksum mismatch with the release's .sha256 - refusing it"
-        warn "checked against the release's own .sha256 only (wine/SHA256SUMS has no entry for it yet)"
+        # The release's own .sha256 would prove nothing: whoever can replace
+        # the archive can replace that file too. Only wine/SHA256SUMS counts.
+        die "wine/SHA256SUMS has no checksum for $INV_WINE_NAME.tar.xz - refusing it
+    (update the project: bash scripts/update-project.sh, or build it: bash $0 --build)"
     fi
 }
 

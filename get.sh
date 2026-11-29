@@ -5,8 +5,9 @@
 #
 # What it does (read it first if you like - that is the point of this comment):
 #   1. installs git if it is missing (pacman / apt / dnf, asks for your password)
-#   2. downloads this project into ~/inventor-on-linux (the newest release),
-#      or updates it if it is already there
+#   2. downloads this project into ~/inventor-on-linux (the newest release
+#      whose tag carries the maintainer's signature, checked against the key
+#      below), or updates it if it is already there
 #   3. starts the graphical installer (scripts/install-gui.sh); without a
 #      graphical session it tells you the terminal command instead
 # Nothing else is downloaded or changed by this script.
@@ -21,6 +22,8 @@ main() {
     REPO_URL="https://github.com/Harvi654/Autodesk-Inventor-for-Linux.git"
     DIR="${INV_DIR:-$HOME/inventor-on-linux}"
     CHANNEL="${INV_CHANNEL:-release}"
+    # the key that signs release tags (scripts/lib/allowed_signers)
+    SIGNER='202698022+Harvi654@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINQ2fPx3TeLQY5aVN5jLI5XOXNIuFw+YKnmgxQLU3QCd'
 
     say() { printf '\n==> %s\n' "$*"; }
     die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -48,11 +51,22 @@ main() {
     else
         say "Downloading the project into $DIR"
         git clone --quiet "$REPO_URL" "$DIR"
-        tag="$(git -C "$DIR" tag -l 'v*' --sort=-v:refname | head -1)"
-        # the newest release - if it already has the graphical installer
-        if [ "$CHANNEL" = release ] && [ -n "$tag" ] && git -C "$DIR" cat-file -e "$tag:scripts/install-gui.sh" 2>/dev/null; then
+        if [ "$CHANNEL" = release ]; then
+            command -v ssh-keygen >/dev/null \
+                || die "ssh-keygen is missing - install openssh (it checks the release signature), then run this again"
+            signers="$(mktemp)"
+            printf '%s\n' "$SIGNER" > "$signers"
+            tag=""
+            for t in $(git -C "$DIR" tag -l 'v*' --sort=-v:refname); do
+                if git -C "$DIR" -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$t" >/dev/null 2>&1; then
+                    tag="$t"; break
+                fi
+                echo "    WARN: release tag $t is not signed by the maintainer's key - skipped" >&2
+            done
+            rm -f "$signers"
+            [ -n "$tag" ] || die "no signed release found in $DIR - not using it (INV_CHANNEL=main for the development state)"
             git -C "$DIR" -c advice.detachedHead=false checkout --quiet "$tag"
-            echo "    release $tag"
+            echo "    release $tag (signature checked)"
         else
             echo "    newest development state (main)"
         fi

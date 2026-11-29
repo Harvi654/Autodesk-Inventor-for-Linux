@@ -24,6 +24,12 @@ Anything that could harm the people who run this project, for example:
   `wine-inventor-*` releases
 - downloads that are not checked (DXVK, Wine and the rest are pinned and
   checked by SHA-256)
+- a release tag (`v*`) used without its signature: `get.sh` and
+  `scripts/update-project.sh` take only tags signed by a key in
+  `scripts/lib/allowed_signers` (the key's fingerprint is
+  `SHA256:R7NjDCGIisYRAiyLZDfx7PNww62yFK9tPmyuy+ziH8M`); to check a
+  checkout yourself:
+  `git -c gpg.ssh.allowedSignersFile=scripts/lib/allowed_signers verify-tag <tag>`
 - files written outside the places the README names (the Wine prefix,
   `~/Inventor`, `~/.local/share/inventor-on-linux`, `~/.cache/inventor-on-linux`,
   app-menu entries)
