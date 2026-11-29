@@ -71,7 +71,8 @@ fi
 _STEPS=3
 
 step "Checking [multilib]..."
-grep -qE '^\[multilib\]' /etc/pacman.conf \
+PACMAN_CONF="${INV_PACMAN_CONF:-/etc/pacman.conf}"   # INV_PACMAN_CONF: tests only
+grep -qE '^\[multilib\]' "$PACMAN_CONF" \
     || die "enable [multilib] in /etc/pacman.conf (uncomment the [multilib] section), then run: sudo pacman -Syu"
 ok "multilib enabled"
 
@@ -98,15 +99,30 @@ if grep -qi nvidia <<<"$GPU" && ! pacman -Qq 2>/dev/null | grep -cE '^nvidia.*ut
 fi
 grep -qiE 'amd|radeon' <<<"$GPU" && PKGS+=(vulkan-radeon lib32-vulkan-radeon)
 grep -qi intel <<<"$GPU" && PKGS+=(vulkan-intel lib32-vulkan-intel)
-# -Syu: Arch does not support installing from an outdated package database
-# (packages that were replaced on the mirrors give 404) - update the system
-# together with the new packages.
-info "updating the system together with the packages (pacman -Syu) - Arch needs both at once"
-if pacman -Qq 2>/dev/null | grep -qE '^nvidia-[0-9]+xx-dkms$'; then
-    warn "your NVIDIA driver comes from the AUR ($(pacman -Qq | grep -E '^nvidia-[0-9]+xx-dkms$')): if the kernel is updated,"
-    warn "update the driver too (e.g. yay -Syu) and reboot - check with: nvidia-smi"
+# Only what is missing (pacman -T lists the packages not installed). With
+# everything there the system is left alone: no update the user did not ask
+# for (external review 2026-11-29, item 2.3).
+mapfile -t MISSING < <(pacman -T "${PKGS[@]}" 2>/dev/null || true)
+if [ ${#MISSING[@]} -eq 0 ]; then
+    ok "all packages are installed - the system is not updated"
+else
+    info "missing: ${MISSING[*]}"
+    # -Syu: Arch does not support installing from an outdated package
+    # database (packages replaced on the mirrors give 404), so the missing
+    # packages come with a full system update - which needs a yes.
+    if pacman -Qq 2>/dev/null | grep -qE '^nvidia-[0-9]+xx-dkms$'; then
+        warn "your NVIDIA driver comes from the AUR ($(pacman -Qq | grep -E '^nvidia-[0-9]+xx-dkms$')): if the kernel is updated,"
+        warn "update the driver too (e.g. yay -Syu) and reboot - check with: nvidia-smi"
+    fi
+    if [ -n "${INV_NONINTERACTIVE:-}" ]; then
+        # no terminal to ask in (the graphical installer): the user runs it
+        die "these packages need a system update (pacman -Syu), which the installer does not start on its own.
+    Run this in a terminal, then start the installation again:
+    sudo pacman -Syu --needed ${MISSING[*]}"
+    fi
+    info "installing them needs a full system update (pacman -Syu); pacman asks before it changes anything"
+    sudo pacman -Syu --needed "${MISSING[@]}"
 fi
-sudo pacman -Syu --needed ${INV_NONINTERACTIVE:+--noconfirm} "${PKGS[@]}"
 
 step "Summary"
 info "$(wine --version 2>/dev/null || echo 'wine: not found')"
