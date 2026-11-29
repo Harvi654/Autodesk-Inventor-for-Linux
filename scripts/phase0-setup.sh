@@ -54,7 +54,10 @@ if [ "$INV_DISTRO" = debian ] || [ "$INV_DISTRO" = fedora ]; then
         step "Installing packages (dnf)..."
         sudo dnf install -y "${PKGS[@]}"
     fi
-    if lspci 2>/dev/null | grep -Ei 'vga|3d|display' | grep -qi nvidia; then
+    # only when no Vulkan device runs on NVIDIA's own driver yet (#47: the
+    # warning came with the proprietary driver installed)
+    if lspci 2>/dev/null | grep -Ei 'vga|3d|display' | grep -qi nvidia &&
+       ! vulkaninfo --summary 2>/dev/null | grep -Eq 'driverName *= *NVIDIA *$'; then
         warn "NVIDIA GPU: install the proprietary driver with your distribution's tool"
         warn "(Ubuntu: sudo ubuntu-drivers install) - Mesa's Vulkan does not cover it"
     fi
