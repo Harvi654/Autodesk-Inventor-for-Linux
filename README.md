@@ -275,8 +275,11 @@ bash scripts/install.sh ~/Downloads/Inventor     # the folder from step 1
 ```
 
 Run it as your normal user; it asks for your password when it needs `sudo`
-(system packages only). Arch does not support partial upgrades, so installing
-packages runs `pacman -Syu` - your system is updated too. It installs the
+(system packages only). On Arch it installs only the packages that are
+missing; Arch does not support partial upgrades, so missing packages come with
+`pacman -Syu` (your system is updated too), and pacman asks before it changes
+anything - the graphical installer stops and shows the command to run instead.
+With everything already installed, the system is left alone. It installs the
 system packages (official Arch repositories only), downloads this project's
 Wine (~220 MB, see [How it works](#how-it-works)), unpacks the download, runs
 Autodesk's installers, sets up the Wine prefix and adds Inventor to your app
