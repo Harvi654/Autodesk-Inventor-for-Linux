@@ -1829,6 +1829,11 @@ def main():
         a.image = unpack_exe(a.image, a.dry_run)
     if odis.image_kind(a.image) is None:
         sys.exit("%s is neither an install image (manifest/app.*.xml) nor an update (Bundle setup.xml)" % a.image)
+    prefix = os.path.expanduser(a.prefix)
+    if (os.path.isdir(os.path.join(prefix, "drive_c")) and not a.dry_run and not a.prepared_prefix and
+            not os.path.isfile(os.path.join(prefix, ".odis-install-state.json"))):
+        sys.exit("refusing to install into %s: it exists and was not made by this installer "
+                 "(e.g. a prefix copied from Windows) - move it away or choose another --prefix" % prefix)
     lang_file = os.path.join(os.path.expanduser(a.prefix), ".odis-language")
     if a.lang is None:
         langs = odis.image_languages(a.image)
@@ -1850,11 +1855,6 @@ def main():
                 sys.exit("the download has language packages for %s - say which one: --lang <language> "
                          "(INV_LANG=<language> for install.sh)" % ", ".join(langs))
         print("    language: %s (%s)" % (a.lang, how))
-    prefix = os.path.expanduser(a.prefix)
-    if (os.path.isdir(os.path.join(prefix, "drive_c")) and not a.dry_run and not a.prepared_prefix and
-            not os.path.isfile(os.path.join(prefix, ".odis-install-state.json"))):
-        sys.exit("refusing to install into %s: it exists and was not made by this installer "
-                 "(e.g. a prefix copied from Windows) - move it away or choose another --prefix" % prefix)
     Installer(a).main()
     # remembered for the updates, which may carry every language
     if odis.image_kind(a.image) == "product" and not a.dry_run and os.path.isdir(prefix):

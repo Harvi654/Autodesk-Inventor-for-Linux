@@ -566,8 +566,10 @@ def image_languages(root):
     (Spanish: InvPrivateLoc under es-ES, issue #53), next to setup screens
     in many languages, which are not packages and do not count."""
     img = Image(root)
+    mdir = os.path.join(root, "manifest")
     if image_kind(root) == "product":
-        mdir = os.path.join(root, "manifest")
+        if not os.path.isdir(mdir):
+            return []
         roots = ["manifest/" + f for f in sorted(os.listdir(mdir)) if f.startswith("app.") and f.endswith(".xml")]
     else:
         manifest = bundle_manifest(root)
@@ -576,7 +578,6 @@ def image_languages(root):
         p = img.find(manifest)
         roots = [manifest]
         if p is None or not any(e.get("path") for e in ET.parse(p).getroot().iter("{%s}Package" % NS["m"])):
-            mdir = os.path.join(root, "manifest")
             roots = ["manifest/" + f for f in sorted(os.listdir(mdir))
                      if f.startswith("app.") and f.endswith(".xml")] if os.path.isdir(mdir) else []
     # an empty language matches none: every language-specific package is
