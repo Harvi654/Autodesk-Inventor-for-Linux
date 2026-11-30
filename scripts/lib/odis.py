@@ -559,11 +559,48 @@ def _plan(img, roots, lang, include_all, extra=()):
     return steps, skipped, missing
 
 
+def image_languages(root):
+    """The languages of the language-specific packages (x64/<lang>/...) of
+    the install image or update at ROOT, sorted. A download carries the
+    language-specific packages of the one language it was downloaded in
+    (Spanish: InvPrivateLoc under es-ES, issue #53), next to setup screens
+    in many languages, which are not packages and do not count."""
+    img = Image(root)
+    if image_kind(root) == "product":
+        mdir = os.path.join(root, "manifest")
+        roots = ["manifest/" + f for f in sorted(os.listdir(mdir)) if f.startswith("app.") and f.endswith(".xml")]
+    else:
+        manifest = bundle_manifest(root)
+        if not manifest:
+            return []
+        p = img.find(manifest)
+        roots = [manifest]
+        if p is None or not any(e.get("path") for e in ET.parse(p).getroot().iter("{%s}Package" % NS["m"])):
+            mdir = os.path.join(root, "manifest")
+            roots = ["manifest/" + f for f in sorted(os.listdir(mdir))
+                     if f.startswith("app.") and f.endswith(".xml")] if os.path.isdir(mdir) else []
+    # an empty language matches none: every language-specific package is
+    # reported as skipped, with its language
+    _, skipped, _ = _plan(img, roots, "", True)
+    return sorted({why.split()[1] for _, why in skipped if why.startswith("language ")})
+
+
+def choose_language(langs):
+    """The installation language for these package languages: the only one,
+    en-US when there are none, None when there are several (then the user
+    has to say, INV_LANG / --lang)."""
+    if not langs:
+        return "en-US"
+    if len(langs) == 1:
+        return langs[0]
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("image")
     ap.add_argument("--app", action="append")
-    ap.add_argument("--lang", default="en-US")
+    ap.add_argument("--lang", default=None, help="installation language (default: the download's)")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--with", dest="extra", action="append", default=[],
                     help="also install this optional package (name as listed under skipped)")
@@ -574,6 +611,8 @@ def main():
     if a.release:
         print(release_of(a.image) or "")
         return
+    if a.lang is None:
+        a.lang = choose_language(image_languages(a.image)) or "en-US"
     steps, skipped, missing = plan(Image(a.image), a.app or ["inventor"], a.lang, a.all, a.extra)
     if a.json:
         json.dump({"steps": steps, "skipped": skipped, "missing": missing}, sys.stdout, indent=1)
