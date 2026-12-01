@@ -1,0 +1,35 @@
+# Issues that wait for the reporter's answer (label needs-info) are marked
+# after 10 days and closed 4 days later without a reply. Any comment from
+# anyone removes the mark and the label. Nothing else is touched: no pull
+# requests, no issues without needs-info.
+name: Close unanswered issues
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10.4.0
+        with:
+          only-issue-labels: needs-info
+          days-before-issue-stale: 10
+          days-before-issue-close: 4
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: no-response
+          labels-to-remove-when-unstale: needs-info,no-response
+          stale-issue-message: >
+            This issue is waiting for an answer to the last question. Without
+            a reply it will be closed in 4 days; it can be reopened any time
+            with the results.
+          close-issue-message: >
+            Closed because the requested information did not arrive within
+            14 days. Reopen it, or open a new issue, once you have the results.
+          close-issue-reason: not_planned
