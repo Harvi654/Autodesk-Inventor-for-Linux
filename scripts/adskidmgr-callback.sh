@@ -25,10 +25,11 @@ if [ -n "$SESSION_WINE" ] && [ -x "$SESSION_WINE/wine" ] && [ -x "$SESSION_WINE/
 fi
 
 if ! inv_callback_url_ok "${1:-}"; then
-    echo "$(date '+%F %T') callback refused: not an adskidmgr:// sign-in URL (${#1} characters)" >>"$LOGDIR/adskidmgr-callback.log"
+    echo "$(date '+%F %T') callback refused: $(inv_callback_url_problem "${1:-}") (${#1} characters)" >>"$LOGDIR/adskidmgr-callback.log"
     exit 1
 fi
-echo "$(date '+%F %T') callback (prefix $WINEPREFIX, $(command -v wine)): ${1%%\?*}?..." >>"$LOGDIR/adskidmgr-callback.log"
+_shown="${1%%[?#]*}"
+echo "$(date '+%F %T') callback (prefix $WINEPREFIX, $(command -v wine)): ${_shown:0:40}..." >>"$LOGDIR/adskidmgr-callback.log"
 
 # Make sure the AdOAuth2Code event file exists for every running server instance
 shopt -s nullglob

@@ -24,12 +24,25 @@ inv_write_active_session() {   # PREFIX WINE_BIN_DIR
     printf '%s\n%s\n' "$1" "$2" > "$f"
 }
 
-# A callback URL is passed on only in the form a sign-in redirect has:
-# the adskidmgr: scheme, URL characters only, bounded length. Anything a
-# web page could put together beyond that (spaces, quotes, control
-# characters, very long arguments) is refused before it reaches Wine.
+# A callback URL is passed on only when it is an adskidmgr: URL (scheme in
+# any case) without control characters, at most 8192 long. It
+# goes to Wine as one argument, never through a shell, so other characters
+# do no harm; the first, stricter version (URL characters only) refused
+# real sign-in callbacks (issue #53, 2026-12-01).
 inv_callback_url_ok() {
     local u="${1:-}"
-    [ ${#u} -le 8192 ] || return 1
-    [[ "$u" =~ ^adskidmgr://[A-Za-z0-9._~:/?#@!\$\&\(\)\*\+,\;=%-]*$ ]]
+    [ -n "$u" ] && [ ${#u} -le 8192 ] || return 1
+    [[ "${u,,}" == adskidmgr:* ]] || return 1
+    ! [[ "$u" =~ [[:cntrl:]] ]]
+}
+
+# For the log of a refused callback: what was wrong, never the URL itself
+# (it carries the sign-in code).
+inv_callback_url_problem() {
+    local u="${1:-}" bad
+    [ -n "$u" ] || { echo "empty"; return; }
+    [ ${#u} -le 8192 ] || { echo "longer than 8192 characters"; return; }
+    [[ "${u,,}" == adskidmgr:* ]] || { echo "scheme '${u%%:*}' is not adskidmgr" | cut -c1-80; return; }
+    bad="$(printf '%s' "$u" | LC_ALL=C tr -dc '[:cntrl:]' | LC_ALL=C od -An -c | tr -s ' ' | head -c 80)"
+    echo "control characters:${bad}"
 }
