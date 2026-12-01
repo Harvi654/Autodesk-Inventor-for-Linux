@@ -90,12 +90,38 @@ class Callback(unittest.TestCase):
     def test_malformed_urls_are_refused(self):
         env = self.env()
         self.write_session(env)
-        for url in ("https://example.invalid/?code=1", "adskidmgr://x y", "adskidmgr://x\"y",
-                    "adskidmgr://x'y", "adskidmgr://x\ny", "adskidmgr://" + "a" * 9000, "--help", ""):
+        for url in ("https://example.invalid/?code=1", "adskidmgr://x\ny", "adskidmgr://x\ty\x01",
+                    "adskidmgr://" + "a" * 9000, "--help", ""):
             with self.subTest(url=url[:40]):
                 r = self.callback(url, env)
                 self.assertEqual(r.returncode, 1)
         self.assertEqual(self.started(expect=False), [])
+
+    def test_real_world_forms_are_accepted(self):
+        # the first check (URL characters only, lower-case adskidmgr://)
+        # refused real sign-in callbacks (#53); these all reach Wine
+        env = self.env()
+        self.write_session(env)
+        urls = ("ADSKIDMGR://login?code=1", "adskidmgr:/login?code=1", "adskidmgr:login?a=[1]&b={2}|^`",
+                "adskidmgr://login?state=a b&x='\"y\"'")
+        for url in urls:
+            r = self.callback(url, env)
+            self.assertEqual(r.returncode, 0, (url, r.stderr))
+        import time
+        deadline = time.time() + 30
+        while time.time() < deadline and len(self.started()) < len(urls):
+            time.sleep(0.1)
+        self.assertEqual(len(self.started()), len(urls))
+
+    def test_refusal_says_why_without_the_url(self):
+        env = self.env()
+        self.write_session(env)
+        self.callback("https://example.invalid/?code=SECRET123", env)
+        self.callback("adskidmgr://x?code=SECRET123\n", env)
+        log = (self.root / "logs" / "adskidmgr-callback.log").read_text()
+        self.assertIn("scheme 'https' is not adskidmgr", log)
+        self.assertIn("control characters", log)
+        self.assertNotIn("SECRET123", log)
 
     def test_no_runtime_dir_uses_the_cache_not_tmp(self):
         env = self.env(runtime=False)
