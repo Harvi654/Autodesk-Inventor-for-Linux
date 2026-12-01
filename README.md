@@ -640,6 +640,18 @@ Open an [issue](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/n
    newest log into `~/inventor-report-<date>.txt`, with e-mail addresses,
    sign-in tokens and your user name removed. Read it before you send it.
 
+How issues are handled (this is a hobby project, maintained in spare time):
+
+- We ask **one step at a time** - please do exactly that step and paste the
+  output we ask for, filtered as given, not whole logs.
+- An issue that waits for your answer gets the label `needs-info`. Without a
+  reply it is **closed after 14 days**; reopen it any time with the results.
+- Setups we cannot reproduce or do not test (graphics drivers from PPAs or
+  other third-party sources, a different Wine, changes made inside the prefix
+  by hand) may need you to try the standard setup first.
+- Questions that are not bugs go to
+  [Discussions](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/discussions).
+
 Please report problems **here, not to WineHQ**: this project runs Wine with
 its own patches, and Wine's bug tracker only takes reports from unmodified
 Wine. Fixes that belong in Wine are sent there by this project.

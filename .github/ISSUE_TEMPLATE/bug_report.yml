@@ -5,20 +5,49 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for testing! Please do not paste Autodesk account details,
-        license numbers or sign-in links.
+        Thanks for testing! This is a hobby project, so please help us help you:
+
+        - **Answer the questions we ask, one step at a time**, and paste the
+          output we ask for (filtered output, not whole logs).
+        - **Reply within 14 days.** An issue that waits for your answer
+          (label `needs-info`) is closed after 14 days without a reply. You
+          can reopen it any time with the results.
+        - Do not paste Autodesk account details, licence numbers, sign-in
+          links, or anything personal.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you open this issue
+      options:
+        - label: I use this project's installer and its own Wine (winum), not a system or other Wine.
+          required: true
+        - label: I tried once more after a clean stop (`~/.local/share/inventor-on-linux/winum-*/bin/wineserver -k`, then start again).
+          required: true
+        - label: I will answer follow-up questions within 14 days, or the issue may be closed.
+          required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you did, step by step, what you expected and what you got. Does it happen every time?
+      description: What you did, step by step, what you expected and what you got. Does it happen every time? Did it ever work?
     validations:
       required: true
   - type: input
     id: system
     attributes:
       label: System
-      description: Distribution, desktop/compositor, GPU (e.g. Arch + Hyprland, RX 580)
+      description: Distribution, desktop (and X11 or Wayland), laptop or desktop, which GPU Inventor uses (e.g. Ubuntu 24.04, GNOME Wayland, laptop, RX 6500M)
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you installed this project
+      options:
+        - One command (get.sh)
+        - git clone
+        - Downloaded ZIP
+        - NixOS flake
     validations:
       required: true
   - type: textarea
@@ -26,8 +55,8 @@ body:
     attributes:
       label: Report
       description: |
-        Output of `bash scripts/report.sh` (after a problem in Inventor) or
-        `bash scripts/report.sh --install` (when the installation failed).
+        Output of `bash ~/inventor-on-linux/scripts/report.sh` (after a problem in Inventor) or
+        `bash ~/inventor-on-linux/scripts/report.sh --install` (when the installation failed).
         It removes e-mail addresses, tokens and your user name - read it before you post it.
       render: text
     validations:
@@ -35,5 +64,5 @@ body:
   - type: textarea
     id: screenshots
     attributes:
-      label: Screenshots
-      description: Drag images here.
+      label: Screenshots or a short video
+      description: Drag files here. Screenshots must not show your Autodesk account name.

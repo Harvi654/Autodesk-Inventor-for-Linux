@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Harvi654/Autodesk-Inventor-for-Linux/discussions
+    about: Not sure whether it's a bug, or want to ask how something works? Start a discussion.
   - name: Autodesk Inventor help
     url: https://forums.autodesk.com/t5/inventor-forum/bd-p/78
     about: Questions about using Inventor itself (not about running it on Linux)
