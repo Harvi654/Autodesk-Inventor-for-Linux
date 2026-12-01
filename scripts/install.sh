@@ -256,7 +256,7 @@ fi
 
 step "Installing Inventor (Autodesk's installers, under Wine - 15-40 minutes)..."
 if [ -n "$PRODUCT" ]; then
-    python3 "$SCRIPTS_DIR/install-from-image.py" "$PRODUCT" --prefix "$PREFIX" "${APP_OPTS[@]}"
+    python3 "$SCRIPTS_DIR/install-from-image.py" "$PRODUCT" --prefix "$PREFIX" ${INV_LANG:+--lang "$INV_LANG"} "${APP_OPTS[@]}"
 else
     info "already installed"
 fi
@@ -264,7 +264,7 @@ fi
 step "Updates..."
 if [ ${#UPDATES[@]} -eq 0 ]; then info "none given"; fi
 for u in "${UPDATES[@]}"; do
-    python3 "$SCRIPTS_DIR/install-from-image.py" "$u" --prefix "$PREFIX"
+    python3 "$SCRIPTS_DIR/install-from-image.py" "$u" --prefix "$PREFIX" ${INV_LANG:+--lang "$INV_LANG"}
 done
 
 step "Setting up the prefix (DXVK, WebView2, fonts, isolation)..."

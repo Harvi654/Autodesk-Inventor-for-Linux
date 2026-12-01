@@ -1802,7 +1802,9 @@ def main():
                     help="allow installation into a prepared Wine base prefix (for declarative builds)")
     ap.add_argument("--preinstalled-webview2", action="store_true",
                     help="reuse an existing WebView2 runtime after verifying its executable")
-    ap.add_argument("--lang", default="en-US")
+    ap.add_argument("--lang", default=None,
+                    help="installation language, e.g. es-ES (default: the language the image was "
+                         "downloaded in, from its language-specific packages)")
     ap.add_argument("--from", dest="start", type=int, default=1)
     ap.add_argument("--only")
     ap.add_argument("--redo", action="store_true")
@@ -1832,7 +1834,32 @@ def main():
             not os.path.isfile(os.path.join(prefix, ".odis-install-state.json"))):
         sys.exit("refusing to install into %s: it exists and was not made by this installer "
                  "(e.g. a prefix copied from Windows) - move it away or choose another --prefix" % prefix)
+    lang_file = os.path.join(os.path.expanduser(a.prefix), ".odis-language")
+    if a.lang is None:
+        langs = odis.image_languages(a.image)
+        a.lang = odis.choose_language(langs)
+        how = "from the download" if langs else "no language packages, default"
+        if a.lang is None:
+            # several (an update may carry them all): the product's language,
+            # remembered at its installation; else en-US as before
+            try:
+                with open(lang_file) as f:
+                    known = f.read().strip()
+            except OSError:
+                known = ""
+            if known in langs:
+                a.lang, how = known, "the installed product's"
+            elif "en-US" in langs:
+                a.lang, how = "en-US", "default; the download has %s" % ", ".join(langs)
+            else:
+                sys.exit("the download has language packages for %s - say which one: --lang <language> "
+                         "(INV_LANG=<language> for install.sh)" % ", ".join(langs))
+        print("    language: %s (%s)" % (a.lang, how))
     Installer(a).main()
+    # remembered for the updates, which may carry every language
+    if odis.image_kind(a.image) == "product" and not a.dry_run and os.path.isdir(prefix):
+        with open(lang_file, "w") as f:
+            f.write(a.lang + "\n")
 
 
 if __name__ == "__main__":

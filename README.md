@@ -208,7 +208,8 @@ at [manage.autodesk.com](https://manage.autodesk.com):
 
 1. **Products and Services** → click **Inventor Professional**.
 2. Choose version **2026** or **2027** and your **language** (English is the
-   tested one).
+   tested one; the installer installs in the language of the download, or in
+   `INV_LANG`, e.g. `INV_LANG=es-ES`, when a download carries several).
 3. Click the **arrow** next to the download button and pick **Direct
    download** (called *Browser download* in some versions) - not "Install".
 4. Two files are downloaded - save both into the folder.
