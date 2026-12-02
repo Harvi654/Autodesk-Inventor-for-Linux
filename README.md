@@ -65,44 +65,11 @@ cd ~/inventor-on-linux
 bash scripts/install.sh ~/Downloads/Inventor     # the folder with Autodesk's download
 ```
 
-<table>
-  <tr>
-    <td><img src="docs/images/part.png" alt="A part"></td>
-    <td><img src="docs/images/Assembly.png" alt="An assembly with constraints, shadows and reflections"></td>
-  </tr>
-  <tr>
-    <td align="center">Part modelling</td>
-    <td align="center">Assembly with constraints</td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/drawing.png" alt="A drawing with dimensions, tolerances, feature control frames, datums and surface finish symbols"></td>
-    <td><img src="docs/images/stress-analysis.png" alt="Stress Analysis of a pipe elbow"></td>
-  </tr>
-  <tr>
-    <td align="center">Drawing with GD&amp;T (Inventor 2027)</td>
-    <td align="center">Stress Analysis</td>
-  </tr>
-</table>
-
 ## Demo
-
-All videos are screen recordings on Arch Linux. Only "Creating a part" is sped up (2×); the others run in real time.
 
 ### Real-time viewport on Linux
 
 https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
-
-### Creating a part (2× speed)
-
-https://github.com/user-attachments/assets/bacf2d9a-e9ee-46bd-b2d7-e32260b04905
-
-### Creating an assembly
-
-https://github.com/user-attachments/assets/a0b27cf0-6f8b-47d7-820c-8911989c78f7
-
-### Stress Analysis – I-beam under load
-
-https://github.com/user-attachments/assets/880c5111-3ad3-4582-8795-02d9e7b6050f
 
 ## What works
 
