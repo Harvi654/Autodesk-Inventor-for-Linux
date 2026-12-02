@@ -1,8 +1,20 @@
 # Autodesk Inventor 2026 and 2027 on Linux
 
-<p align="center">
-  <img src="docs/images/logo.png" width="200" alt="Inventor for Linux logo: an I-beam - Autodesk Inventor on Linux with Wine, unofficial community project">
-</p>
+<div align="center">
+
+<img src="docs/images/logo.png" width="200" alt="Inventor for Linux logo: an I-beam - Autodesk Inventor on Linux with Wine, unofficial community project">
+
+<br>
+
+[![Release](https://img.shields.io/github/v/release/Harvi654/Autodesk-Inventor-for-Linux?label=release&color=2BB673)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases)
+![Status](https://img.shields.io/badge/status-beta-2BB673)
+![Inventor](https://img.shields.io/badge/Inventor-2026_%C2%B7_2027-E6A23C)
+![Platform](https://img.shields.io/badge/Linux-Arch_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_NixOS-informational)
+[![Built on winum](https://img.shields.io/badge/built_on-winum_(Wine)-8A2BE2)](https://github.com/Harvi654/winum)
+![GPU](https://img.shields.io/badge/GPU-Vulkan_%C2%B7_DXVK_%C2%B7_vkd3d--proton-76B900)
+[![License](https://img.shields.io/badge/license-MIT-blue)](#license)
+
+</div>
 
 Install and run **Autodesk Inventor Professional 2026 and 2027** on Linux with
 Wine - from Autodesk's own download, without Windows or a virtual machine,
