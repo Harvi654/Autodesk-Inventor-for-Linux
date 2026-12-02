@@ -14,6 +14,10 @@
 ![GPU](https://img.shields.io/badge/GPU-Vulkan_%C2%B7_DXVK_%C2%B7_vkd3d--proton-76B900)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
+</div>
+
+<div align="justify">
+
 Install and run **Autodesk Inventor Professional 2026 and 2027** on Linux with
 Wine - from Autodesk's own download, without Windows or a virtual machine,
 with one command. Both releases can be installed side by side.
