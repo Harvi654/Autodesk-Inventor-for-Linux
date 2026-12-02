@@ -1,11 +1,32 @@
+<div align="center">
+
 # Autodesk Inventor 2026 and 2027 on Linux
 
-![Inventor for Linux - Autodesk Inventor on Linux with Wine, unofficial community project](docs/images/bannerNew.png)
+<img src="docs/images/logo.png" width="200" alt="Inventor for Linux logo: an I-beam - Autodesk Inventor on Linux with Wine, unofficial community project">
+
+<br>
+
+[![Release](https://img.shields.io/github/v/release/Harvi654/Autodesk-Inventor-for-Linux?label=release&color=2BB673)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases)
+![Status](https://img.shields.io/badge/status-beta-2BB673)
+![Inventor](https://img.shields.io/badge/Inventor-2026_%C2%B7_2027-E6A23C)
+![Platform](https://img.shields.io/badge/Linux-Arch_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_NixOS-informational)
+[![Built on winum](https://img.shields.io/badge/built_on-winum_(Wine)-8A2BE2)](https://github.com/Harvi654/winum)
+![GPU](https://img.shields.io/badge/GPU-Vulkan_%C2%B7_DXVK_%C2%B7_vkd3d--proton-76B900)
+[![License](https://img.shields.io/badge/license-MIT-blue)](#license)
+
+</div>
+
+<div align="justify">
 
 Install and run **Autodesk Inventor Professional 2026 and 2027** on Linux with
 Wine - from Autodesk's own download, without Windows or a virtual machine,
 with one command. Both releases can be installed side by side.
 
+</div>
+
+> [!NOTE]
+> <div align="justify">
+>
 > **Status: v0.4.2, in active development.** Works for everyday part,
 > assembly, drawing and Content Center work, iLogic, Stress Analysis, 3D PDF,
 > Import CAD and GPU ray tracing (Inventor 2027) on **Arch Linux** with
@@ -34,7 +55,7 @@ with one command. Both releases can be installed side by side.
 > a public project of its own.
 >
 > New features are added and tested all the time - see
-> [What works](#what-works) and [Plans](#plans). Items marked 🧪
+> [What works](#what-works) and [Plans](#plans). Items marked *Testing*
 > work in our tests but are not verified in depth or arrive with the next
 > release. Reports, and testers who know those parts of Inventor, are very
 > welcome.
@@ -42,6 +63,8 @@ with one command. Both releases can be installed side by side.
 > This is an unofficial community project. It is not made, supported or
 > endorsed by Autodesk. You need your own Inventor license (an education
 > license works). See [Disclaimer](#disclaimer).
+>
+> </div>
 
 **Quick start** (details in [Installation](#installation)):
 
@@ -51,109 +74,34 @@ cd ~/inventor-on-linux
 bash scripts/install.sh ~/Downloads/Inventor     # the folder with Autodesk's download
 ```
 
-<table>
-  <tr>
-    <td><img src="docs/images/part.png" alt="A part"></td>
-    <td><img src="docs/images/Assembly.png" alt="An assembly with constraints, shadows and reflections"></td>
-  </tr>
-  <tr>
-    <td align="center">Part modelling</td>
-    <td align="center">Assembly with constraints</td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/drawing.png" alt="A drawing with dimensions, tolerances, feature control frames, datums and surface finish symbols"></td>
-    <td><img src="docs/images/stress-analysis.png" alt="Stress Analysis of a pipe elbow"></td>
-  </tr>
-  <tr>
-    <td align="center">Drawing with GD&amp;T (Inventor 2027)</td>
-    <td align="center">Stress Analysis</td>
-  </tr>
-</table>
-
 ## Demo
-
-All videos are screen recordings on Arch Linux. Only "Creating a part" is sped up (2×); the others run in real time.
 
 ### Real-time viewport on Linux
 
 https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 
-### Creating a part (2× speed)
-
-https://github.com/user-attachments/assets/bacf2d9a-e9ee-46bd-b2d7-e32260b04905
-
-### Creating an assembly
-
-https://github.com/user-attachments/assets/a0b27cf0-6f8b-47d7-820c-8911989c78f7
-
-### Stress Analysis – I-beam under load
-
-https://github.com/user-attachments/assets/880c5111-3ad3-4582-8795-02d9e7b6050f
-
 ## What works
 
-✅ works · 🧪 works in testing - not verified in depth, or in the
-development setup and coming with the next release · ⚠️ works with a known
-issue · ❌ does not work yet. Nothing here is guaranteed; see
-[Disclaimer](#disclaimer).
+<img src="docs/images/status/verified.svg" width="16" alt="">&nbsp;Verified &nbsp; <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works &nbsp; <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing &nbsp; <img src="docs/images/status/known-issue.svg" width="16" alt="">&nbsp;Known issue &nbsp; <img src="docs/images/status/broken.svg" width="16" alt="">&nbsp;Not working &nbsp; <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned
 
-| Feature | Status | Notes |
+| Area | Status | Notes |
 |---|---|---|
-| Installation from Autodesk's download | ✅ | Autodesk's own installers run under Wine; no Windows needed |
-| Updates (e.g. 2026.4) | ✅ | |
-| Sign-in and licensing | ✅ | in your normal web browser |
-| Other languages than English | 🧪 | installed in the language of the download since v0.4.2: Spanish confirmed ([#53](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/53)), Korean being tested ([#60](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/60)) |
-| Home page, New / Open | ✅ | |
-| Sketch, dimensions, constraints | ✅ | |
-| Part modelling (extrude, hole, ...) | ✅ | |
-| Assemblies | ✅ | |
-| Content Center (screws, nuts, profiles, ...) | ✅ | about 7.5 GB (2027), installed by default. Changing a filter can close Inventor: fixed in the next winum release ([#45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45)) |
-| DWG TrueView | 🧪 | installed by default since 2026-11-16, as on Windows (installer completeness review); not tested in use yet |
-| Electrical Catalog Browser | ⚠️ | as on Windows: needs Microsoft 365 Access Runtime (64-bit, not in Autodesk's image - Windows asks for it too, the user installs it there). It works on AutoCAD Electrical's catalog database; without AutoCAD Electrical it is empty on Windows too. Installed by default like on Windows (`--no-electrical` leaves it out). Tested: with Microsoft Access Database Engine 2016 (its `aceredist.msi`, installed by hand) the Browser opens and reads a catalog database; an optional installer step for it is planned |
-| Design Accelerator (shafts, ...) | ✅ | |
-| Materials and appearances | ✅ | |
-| 3D view (Direct3D 11 via DXVK) | ✅ | |
-| Inventor 2027 (2027.2) | ✅ | install, sign-in, parts, assemblies, drawings, Stress Analysis; the installer picks the version from the download names or, for an unpacked image, from its manifests; the 2027.2 Update installs (tested on Arch and in an Ubuntu 26.04 VM) |
-| 3D view in 2027: Direct3D 12 via vkd3d-proton | ⚠️ | Inventor 2027 picks DirectX 12 when it works (Application Options > Hardware); without vkd3d-proton it falls back to DirectX 11 and warns once. Known issue: after an assembly is opened from a file, several identical parts (e.g. 26 of the same bolt) are drawn as one; with Graphics Driver = DirectX 11 all are drawn, but GPU ray tracing needs DirectX 12 ([#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59)) |
-| CPU ray tracing (View > Ray Tracing) | ✅ | runs on the processor - fans spin up, that is expected |
-| GPU ray tracing (Inventor 2027) | 🧪 | renders on the graphics card (Low/Draft/High) on an AMD RX 6400 and RX 9060 XT and an NVIDIA RTX 5080. Needs Inventor 2027 with **Application Options > Hardware > Graphics Driver = DirectX 12** (then the viewport and ray tracing run on Direct3D 12, i.e. vkd3d-proton), a card with hardware ray tracing and a Vulkan driver that supports it; a Wine fix and a vkd3d-proton fix (both in winum's builds the installer uses) and three settings, partly by hand for now. Expect: without the status bar workaround the status text overlaps; after ray tracing, Restore Down and maximising can leave the window drawn shifted until you minimise and restore it. [Details](docs/arch-hyprland.md#gpu-ray-tracing-inventor-2027-works-in-testing) |
-| Drawings (views, sections) | ✅ | |
-| Dimension text editor in drawings | ✅ | symbols, GD&T and the symbol palette as on Windows |
-| Export STEP, STL, PDF | ✅ | samples in [docs/examples](docs/examples) |
-| iLogic | ✅ | rules, parameters driving the model |
-| Stress Analysis (mesh, simulate, results, animation) | ✅ | |
-| Sheet metal (face, flange, flat pattern, DXF export) | ✅ | |
-| Dynamic Simulation | ✅ | joints, gravity, run and replay; the Simulation Player panel can end up behind the main window (Alt+Tab) |
-| Frame Generator | ✅ | Insert Frame with Content Center profiles |
-| Frame Analysis | ✅ | study, constraints, loads, Simulate and results, Inventor 2026 and 2027; in 2027 the iLogic pane sometimes stays on the left showing an old picture - View → User Interface → toggle iLogic clears it |
-| 3D PDF (Anark) | ✅ | the installer puts .NET Framework 4.0 (Microsoft's, pinned) and the install image's 4.8 into the prefix and turns 3D PDF on; with winum's typelib cache fix a part exports in about 15 s, an assembly in about 20 s. Publish confirmed on a clean Inventor 2027.2 installation. An installation from before 2026-11-11 has no .NET 4.8: [install again](#installing-again). Off without .NET 4.8 (Publish crashes on wine-mono). Needs testing by others. [Details](docs/arch-hyprland.md#net-framework-48-in-the-prefix-installer-step) |
-| Weldments | 🧪 | a weld is created; not verified in depth |
-| Tube & Pipe | 🧪 | a tube route is created; not verified in depth - testers who use Tube & Pipe are welcome |
-| Cable & Harness | 🧪 | wires connect; not verified in depth - testers who use Cable & Harness are welcome |
-| Inventor Studio | 🧪 | starts, its ribbon and commands open; animations and renderings not verified |
-| Shared Views (share, Autodesk Viewer) | 🧪 | works with .NET Framework 4.8 (installed by default), on since 2026-11-16; off without it ([add-ins](notes/disabled-addins.md)) |
-| Interactive Tutorial | 🧪 | the tutorial downloads and runs; its window opens at the far right and has to be moved by hand (WebView placement, open) |
-| Autodesk Assistant panel | ⚠️ | its panel is drawn wrongly (WebView2): the only add-in off by default; `bash scripts/addins.sh enable assistant` turns it on |
-| Open dialog: clicking quickly through folders | ✅ | 2027: no previews yet, folder names missing in the path bar |
-| GPU ray tracing in Inventor 2026 | ❌ | not supported: 2026 has no DirectX 12 graphics driver, and its Direct3D 11 viewport would need Direct3D 12 → 11 shared textures, which DXVK and Wine don't have (krokosik's PR #3 got 2026.4 working with patches we don't carry). Clicking it hung Inventor 2026 once; untick GPU ray tracing - CPU ray tracing works. [Details](docs/arch-hyprland.md#gpu-ray-tracing-inventor-2027-works-in-testing) |
-| Status bar text after GPU ray tracing | ⚠️ | in a maximised window old text stays under new text; workaround: `ClientSideWithRender=N` for Inventor ([how](docs/arch-hyprland.md#status-bar-old-text-stays-after-gpu-ray-tracing-workaround)) |
-| Home page after closing Application Options | ⚠️ | can show an old picture until clicked |
-| First start of Inventor 2027: "projects could not be found" | ⚠️ | a message about `...\guided-tutorial-plugin\INVNTOR\2027\TutorialData.ipj`: the Interactive Tutorial add-in points at its project before any tutorial is downloaded. OK dismisses it. Not compared with Windows yet - likely the same there |
-| Small "Default" window at the top left (2027) | ⚠️ | cosmetic, no effect on work |
-| Native Wayland | ❌ | Does not work yet: Inventor runs through XWayland (retested 2026-11-07: WebView2 pages, dialogs and typing values still broken) |
+| Installation and updates from Autodesk's download | <img src="docs/images/status/verified.svg" width="16" alt="">&nbsp;Verified | compared file by file with Autodesk's installer on Windows (2027, base and update) |
+| Sign-in and licensing | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works | Autodesk's own, in your web browser |
+| Sketches, parts, assemblies, drawings | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works | including GD&amp;T in drawings, materials and appearances |
+| Content Center, Design Accelerator, Frame Generator, sheet metal | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
+| iLogic; export STEP, STL, PDF; 3D PDF | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
+| Stress Analysis, Frame Analysis, Dynamic Simulation | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
+| 3D view: Direct3D 11 (DXVK) | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
+| 3D view: Direct3D 12 (Inventor 2027) | <img src="docs/images/status/known-issue.svg" width="16" alt="">&nbsp;Known issue | some identical parts in assemblies are drawn as one (<a href="https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59">#59</a>) |
+| Ray tracing | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | CPU works; GPU ray tracing works in testing (Inventor 2027 only) |
+| Languages other than English | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | installed in the language of the download since v0.4.2 |
+| Weldments, Tube &amp; Pipe, Cable &amp; Harness, Inventor Studio | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | testers who use them are welcome |
+| Inventor Nastran | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | works when installed by hand into the Inventor prefix |
+| Vault Basic client, Tolerance Analysis | <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned |  |
+| Native Wayland | <img src="docs/images/status/broken.svg" width="16" alt="">&nbsp;Not working | Inventor runs through XWayland |
 
-Found something that does not work? See [Reporting problems](#reporting-problems).
-
-## Add-ons for Inventor
-
-Autodesk products that work inside Inventor. Each goes into the Inventor
-prefix of the same year, next to Inventor.
-
-| Add-on | Status | Notes |
-|---|---|---|
-| Inventor Nastran | 🧪 | works with Inventor 2027.2 and Nastran 2027 on winum-11.22-3 (mesh, solve and results, no 0x80040154 dialog) when Nastran is installed by hand into the Inventor prefix (`scripts/install-from-image.py` with its Create Installer image); the installer path for add-ons comes later. Inside a Wine virtual desktop (`INV_VDESKTOP`) the dialog remains |
-| Vault Basic client | planned | contribution in review ([#8](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/pull/8)); moves onto the new installer |
-| Tolerance Analysis | planned | |
+**[Full list with every feature and its notes →](docs/compatibility.md)** &nbsp;·&nbsp; Found something that does not work? See [Reporting problems](#reporting-problems).
 
 ## Requirements
 
