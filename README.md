@@ -1,6 +1,6 @@
-# Autodesk Inventor 2026 and 2027 on Linux
-
 <div align="center">
+
+# Autodesk Inventor 2026 and 2027 on Linux
 
 <img src="docs/images/logo.png" width="200" alt="Inventor for Linux logo: an I-beam - Autodesk Inventor on Linux with Wine, unofficial community project">
 
@@ -14,11 +14,11 @@
 ![GPU](https://img.shields.io/badge/GPU-Vulkan_%C2%B7_DXVK_%C2%B7_vkd3d--proton-76B900)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
-</div>
-
 Install and run **Autodesk Inventor Professional 2026 and 2027** on Linux with
 Wine - from Autodesk's own download, without Windows or a virtual machine,
 with one command. Both releases can be installed side by side.
+
+</div>
 
 > **Status: v0.4.2, in active development.** Works for everyday part,
 > assembly, drawing and Content Center work, iLogic, Stress Analysis, 3D PDF,
