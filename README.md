@@ -25,6 +25,8 @@ with one command. Both releases can be installed side by side.
 </div>
 
 > [!NOTE]
+> <div align="justify">
+>
 > **Status: v0.4.2, in active development.** Works for everyday part,
 > assembly, drawing and Content Center work, iLogic, Stress Analysis, 3D PDF,
 > Import CAD and GPU ray tracing (Inventor 2027) on **Arch Linux** with
@@ -61,6 +63,8 @@ with one command. Both releases can be installed side by side.
 > This is an unofficial community project. It is not made, supported or
 > endorsed by Autodesk. You need your own Inventor license (an education
 > license works). See [Disclaimer](#disclaimer).
+>
+> </div>
 
 **Quick start** (details in [Installation](#installation)):
 
