@@ -6,7 +6,7 @@ Install and run **Autodesk Inventor Professional 2026 and 2027** on Linux with
 Wine - from Autodesk's own download, without Windows or a virtual machine,
 with one command. Both releases can be installed side by side.
 
-> **Status: v0.4, in active development.** Works for everyday part,
+> **Status: v0.4.2, in active development.** Works for everyday part,
 > assembly, drawing and Content Center work, iLogic, Stress Analysis, 3D PDF,
 > Import CAD and GPU ray tracing (Inventor 2027) on **Arch Linux** with
 > **Hyprland** or **KDE Plasma** (tested on AMD RX 580, RX 6400 and
@@ -22,14 +22,19 @@ with one command. Both releases can be installed side by side.
 > keeps working and is maintained, but no longer actively tested - see
 > [Supported releases](#supported-releases).
 >
-> **New in [v0.4.0](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases/tag/v0.4.0):**
-> the same installation as Autodesk's installer gives on Windows, GPU ray
-> tracing in Inventor 2027, and prefix migrations - existing installations
-> are brought up to date by the launcher. Coming from v0.3.x? See
-> [Upgrading](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases/tag/v0.4.0).
+> **New in [v0.4.2](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases/tag/v0.4.2):**
+> Inventor is installed in the language of your download (before, every
+> download was installed as English - a non-English installation from
+> v0.4.1 or older needs [installing again](#installing-again)), Wine
+> winum-11.22-3, and updates that take only release tags signed by the
+> maintainer.
+>
+> **Coming in the next weeks:** see [Plans](#plans) - the next winum
+> release with the Content Center filter fix, and **AutoCAD on Linux** as
+> a public project of its own.
 >
 > New features are added and tested all the time - see
-> [What works](#what-works) and the [Roadmap](#roadmap). Items marked 🧪
+> [What works](#what-works) and [Plans](#plans). Items marked 🧪
 > work in our tests but are not verified in depth or arrive with the next
 > release. Reports, and testers who know those parts of Inventor, are very
 > welcome.
@@ -97,20 +102,21 @@ issue · ❌ does not work yet. Nothing here is guaranteed; see
 | Installation from Autodesk's download | ✅ | Autodesk's own installers run under Wine; no Windows needed |
 | Updates (e.g. 2026.4) | ✅ | |
 | Sign-in and licensing | ✅ | in your normal web browser |
+| Other languages than English | 🧪 | installed in the language of the download since v0.4.2: Spanish confirmed ([#53](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/53)), Korean being tested ([#60](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/60)) |
 | Home page, New / Open | ✅ | |
 | Sketch, dimensions, constraints | ✅ | |
 | Part modelling (extrude, hole, ...) | ✅ | |
 | Assemblies | ✅ | |
-| Content Center (screws, nuts, profiles, ...) | ✅ | about 7.5 GB (2027), installed by default |
+| Content Center (screws, nuts, profiles, ...) | ✅ | about 7.5 GB (2027), installed by default. Changing a filter can close Inventor: fixed in the next winum release ([#45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45)) |
 | DWG TrueView | 🧪 | installed by default since 2026-11-16, as on Windows (installer completeness review); not tested in use yet |
 | Electrical Catalog Browser | ⚠️ | as on Windows: needs Microsoft 365 Access Runtime (64-bit, not in Autodesk's image - Windows asks for it too, the user installs it there). It works on AutoCAD Electrical's catalog database; without AutoCAD Electrical it is empty on Windows too. Installed by default like on Windows (`--no-electrical` leaves it out). Tested: with Microsoft Access Database Engine 2016 (its `aceredist.msi`, installed by hand) the Browser opens and reads a catalog database; an optional installer step for it is planned |
 | Design Accelerator (shafts, ...) | ✅ | |
 | Materials and appearances | ✅ | |
 | 3D view (Direct3D 11 via DXVK) | ✅ | |
 | Inventor 2027 (2027.2) | ✅ | install, sign-in, parts, assemblies, drawings, Stress Analysis; the installer picks the version from the download names or, for an unpacked image, from its manifests; the 2027.2 Update installs (tested on Arch and in an Ubuntu 26.04 VM) |
-| 3D view in 2027: Direct3D 12 via vkd3d-proton | ✅ | Inventor 2027 picks DirectX 12 when it works (Application Options > Hardware); without vkd3d-proton it falls back to DirectX 11 and warns once |
+| 3D view in 2027: Direct3D 12 via vkd3d-proton | ⚠️ | Inventor 2027 picks DirectX 12 when it works (Application Options > Hardware); without vkd3d-proton it falls back to DirectX 11 and warns once. Known issue: after an assembly is opened from a file, several identical parts (e.g. 26 of the same bolt) are drawn as one; with Graphics Driver = DirectX 11 all are drawn, but GPU ray tracing needs DirectX 12 ([#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59)) |
 | CPU ray tracing (View > Ray Tracing) | ✅ | runs on the processor - fans spin up, that is expected |
-| GPU ray tracing (Inventor 2027) | 🧪 | renders on the graphics card (Low/Draft/High) on an AMD RX 6400 and RX 9060 XT and an NVIDIA RTX 5080. Needs Inventor 2027 with **Application Options > Hardware > Graphics Driver = DirectX 12** (then the viewport and ray tracing run on Direct3D 12, i.e. vkd3d-proton), a card with hardware ray tracing and a Vulkan driver that supports it; a Wine fix and a vkd3d-proton fix (both in winum's builds the installer uses; vkd3d-proton since 2026-11-16, migration 0009) and three settings, partly by hand for now. Expect: without the status bar workaround the status text overlaps; after ray tracing, Restore Down and maximising can leave the window drawn shifted until you minimise and restore it. [Details](docs/arch-hyprland.md#gpu-ray-tracing-inventor-2027-works-in-testing) |
+| GPU ray tracing (Inventor 2027) | 🧪 | renders on the graphics card (Low/Draft/High) on an AMD RX 6400 and RX 9060 XT and an NVIDIA RTX 5080. Needs Inventor 2027 with **Application Options > Hardware > Graphics Driver = DirectX 12** (then the viewport and ray tracing run on Direct3D 12, i.e. vkd3d-proton), a card with hardware ray tracing and a Vulkan driver that supports it; a Wine fix and a vkd3d-proton fix (both in winum's builds the installer uses) and three settings, partly by hand for now. Expect: without the status bar workaround the status text overlaps; after ray tracing, Restore Down and maximising can leave the window drawn shifted until you minimise and restore it. [Details](docs/arch-hyprland.md#gpu-ray-tracing-inventor-2027-works-in-testing) |
 | Drawings (views, sections) | ✅ | |
 | Dimension text editor in drawings | ✅ | symbols, GD&T and the symbol palette as on Windows |
 | Export STEP, STL, PDF | ✅ | samples in [docs/examples](docs/examples) |
@@ -118,9 +124,9 @@ issue · ❌ does not work yet. Nothing here is guaranteed; see
 | Stress Analysis (mesh, simulate, results, animation) | ✅ | |
 | Sheet metal (face, flange, flat pattern, DXF export) | ✅ | |
 | Dynamic Simulation | ✅ | joints, gravity, run and replay; the Simulation Player panel can end up behind the main window (Alt+Tab) |
-| Frame Generator | ✅ | Insert Frame with Content Center profiles (since Wine build `wine-11.20-3`) |
-| Frame Analysis | ✅ | study, constraints, loads, Simulate and results, Inventor 2026 and 2027 (since Wine build `wine-11.20-6`); in 2027 the iLogic pane sometimes stays on the left showing an old picture - View → User Interface → toggle iLogic clears it |
-| 3D PDF (Anark) | ✅ | the installer puts .NET Framework 4.0 (Microsoft's, pinned) and the install image's 4.8 into the prefix and turns 3D PDF on; with winum's typelib cache fix a part exports in about 15 s, an assembly in about 20 s. Publish confirmed on a clean Inventor 2027.2 installation (2026-11-11). An installation from before 2026-11-11 has no .NET 4.8: [reinstall](#3d-pdf-and-property-mapping-in-an-older-installation). Off without .NET 4.8 (Publish crashes on wine-mono). Needs testing by others. [Details](docs/arch-hyprland.md#net-framework-48-in-the-prefix-installer-step) |
+| Frame Generator | ✅ | Insert Frame with Content Center profiles |
+| Frame Analysis | ✅ | study, constraints, loads, Simulate and results, Inventor 2026 and 2027; in 2027 the iLogic pane sometimes stays on the left showing an old picture - View → User Interface → toggle iLogic clears it |
+| 3D PDF (Anark) | ✅ | the installer puts .NET Framework 4.0 (Microsoft's, pinned) and the install image's 4.8 into the prefix and turns 3D PDF on; with winum's typelib cache fix a part exports in about 15 s, an assembly in about 20 s. Publish confirmed on a clean Inventor 2027.2 installation. An installation from before 2026-11-11 has no .NET 4.8: [install again](#installing-again). Off without .NET 4.8 (Publish crashes on wine-mono). Needs testing by others. [Details](docs/arch-hyprland.md#net-framework-48-in-the-prefix-installer-step) |
 | Weldments | 🧪 | a weld is created; not verified in depth |
 | Tube & Pipe | 🧪 | a tube route is created; not verified in depth - testers who use Tube & Pipe are welcome |
 | Cable & Harness | 🧪 | wires connect; not verified in depth - testers who use Cable & Harness are welcome |
@@ -128,7 +134,7 @@ issue · ❌ does not work yet. Nothing here is guaranteed; see
 | Shared Views (share, Autodesk Viewer) | 🧪 | works with .NET Framework 4.8 (installed by default), on since 2026-11-16; off without it ([add-ins](notes/disabled-addins.md)) |
 | Interactive Tutorial | 🧪 | the tutorial downloads and runs; its window opens at the far right and has to be moved by hand (WebView placement, open) |
 | Autodesk Assistant panel | ⚠️ | its panel is drawn wrongly (WebView2): the only add-in off by default; `bash scripts/addins.sh enable assistant` turns it on |
-| Open dialog: clicking quickly through folders | ✅ | crashed Inventor 2026 and 2027 (.NET "Fatal error" while previews load) - fixed in Wine build `wine-11.20-4` (ntdll, XSAVE). 2027: no previews yet, folder names missing in the path bar |
+| Open dialog: clicking quickly through folders | ✅ | 2027: no previews yet, folder names missing in the path bar |
 | GPU ray tracing in Inventor 2026 | ❌ | not supported: 2026 has no DirectX 12 graphics driver, and its Direct3D 11 viewport would need Direct3D 12 → 11 shared textures, which DXVK and Wine don't have (krokosik's PR #3 got 2026.4 working with patches we don't carry). Clicking it hung Inventor 2026 once; untick GPU ray tracing - CPU ray tracing works. [Details](docs/arch-hyprland.md#gpu-ray-tracing-inventor-2027-works-in-testing) |
 | Status bar text after GPU ray tracing | ⚠️ | in a maximised window old text stays under new text; workaround: `ClientSideWithRender=N` for Inventor ([how](docs/arch-hyprland.md#status-bar-old-text-stays-after-gpu-ray-tracing-workaround)) |
 | Home page after closing Application Options | ⚠️ | can show an old picture until clicked |
@@ -207,15 +213,16 @@ Create a folder for the download, e.g. `~/Downloads/Inventor`. Then, signed in
 at [manage.autodesk.com](https://manage.autodesk.com):
 
 1. **Products and Services** → click **Inventor Professional**.
-2. Choose version **2026** or **2027** and your **language** (English is the
-   tested one; the installer installs in the language of the download, or in
-   `INV_LANG`, e.g. `INV_LANG=es-ES`, when a download carries several).
+2. Choose version **2027** (or 2026) and your **language**. The installer
+   installs in the language of the download (English and Spanish tested);
+   when a download carries several languages, set the one you want first,
+   e.g. `export INV_LANG=es-ES`.
 3. Click the **arrow** next to the download button and pick **Direct
    download** (called *Browser download* in some versions) - not "Install".
 4. Two files are downloaded - save both into the folder.
 5. Recommended: in the same place, under the available downloads / updates,
    download the newest **Inventor Professional update** of that version
-   (e.g. 2026.4 or 2027.2) into the same folder. Only the Inventor update -
+   (e.g. 2027.2) into the same folder. Only the Inventor update -
    the Identity Manager, Licensing Service and Shared Components updates
    listed there are not needed.
 
@@ -223,9 +230,9 @@ The folder then looks like this (its name does not matter):
 
 ```
 ~/Downloads/Inventor/
-├── Inventor_Professional_2026_English_Win_64bit_db_001_002.exe   16 MB    comes with the .7z
-├── Inventor_Professional_2026_English_Win_64bit_db_002_002.7z    5.7 GB   required
-└── Inventor_2026.4_Update.exe                                    1.3 GB   optional, recommended
+├── Inventor_Professional_2027_English_Win_64bit_db_001_002.exe   small    comes with the .7z
+├── Inventor_Professional_2027_English_Win_64bit_db_002_002.7z    several GB, required
+└── Inventor_2027.2_Update.exe                                    optional, recommended
 ```
 
 - The two `..._db_...` files are one download: the `.7z` holds Inventor, the
@@ -321,7 +328,7 @@ With a Lua config (`hyprland.lua`, Hyprland 0.55+) copy the contents of
 
 ### 5. Start
 
-Start **Autodesk Inventor 2026** (or 2027) from your app launcher - each
+Start **Autodesk Inventor 2027** (or 2026) from your app launcher - each
 installed release has its own entry; `.ipt`/`.iam`/... open in the newest one,
 the others are under "Open with". Or:
 
@@ -353,59 +360,63 @@ If it is the integrated one, add part of the name of the GPU you want to
 
 ### Keeping it working
 
-- Update this project: `cd ~/inventor-on-linux && git pull`
-- Your Wine prefix follows by itself: the launcher (and the installer's
-  Update button) applies the prefix changes made since it was installed -
-  numbered steps, each saved first and put back if it fails. By hand, with
-  Inventor closed: `bash scripts/migrate-prefix.sh --status`, then
-  `bash scripts/migrate-prefix.sh` (for a prefix other than the default,
-  `export INV_PREFIX=...` and `export INV_YEAR=...` first). Tested on copies of a 2026 prefix from
-  before winum and a 2027 prefix with .NET 4.8 (2026-11-11).
-- Inventor runs on [winum](https://github.com/Harvi654/winum), a Wine with the
-  fixes for Inventor and other engineering programs, installed in
-  `~/.local/share/inventor-on-linux`, so Arch's Wine updates don't affect it,
-  and other Wine programs don't use it. When a `git pull` names a newer winum
-  release, the launcher tells you; then run
-  `bash ~/inventor-on-linux/scripts/get-wine.sh`.
-- Coming from this project's own Wine (`wine-inventor-11.20-6` and older)?
-  `bash scripts/get-wine.sh` installs winum; the old build is used only until
-  then and can be removed (`get-wine.sh` prints the folder).
-- Your own Wine instead (`INV_WINE=system` in `config.env`): the Wine in
-  `PATH` is used as it is. A winum in `PATH` is recognised (its `BUILDINFO`);
-  any other Wine has none of the fixes, and the launcher says so. Fixes
-  copied into Arch's Wine by v0.1 are no longer built or checked;
-  `sudo pacman -S wine` puts Arch's original files back.
+- **Update:** in the Setup app, **Update project and Wine**; or in a
+  terminal `bash ~/inventor-on-linux/scripts/update-project.sh`. It takes
+  the newest release signed by the maintainer (on a branch such as `main`
+  it does `git pull`). When a newer winum release is named, the launcher
+  tells you; then run `bash ~/inventor-on-linux/scripts/get-wine.sh`.
+- **Your Wine prefix follows by itself:** the launcher applies the prefix
+  changes made since it was installed - numbered steps, each saved first
+  and put back if it fails. By hand, with Inventor closed:
+  `bash scripts/migrate-prefix.sh --status`, then
+  `bash scripts/migrate-prefix.sh` (for another prefix, `export
+  INV_PREFIX=...` and `export INV_YEAR=...` first).
+- Inventor runs on [winum](https://github.com/Harvi654/winum), a Wine with
+  the fixes for Inventor and other engineering programs, installed in
+  `~/.local/share/inventor-on-linux`, so your system's Wine and other Wine
+  programs are not affected. `INV_WINE=system` in `config.env` uses the
+  Wine in `PATH` instead; any Wine other than winum has none of the fixes,
+  and the launcher says so.
 
-### 3D PDF and Property Mapping in an older installation
+Notes for installations from v0.1 to v0.3 (this project's own Wine build,
+fixes copied into Arch's Wine) are in
+[docs/archive/readme-retired-2026-12-02.md](docs/archive/readme-retired-2026-12-02.md).
 
-An installation made before 2026-11-11 has no .NET Framework 4.8 in its
-prefix (the installer got that step then), so 3D PDF (Anark) and Import
-CAD's Property Mapping do not work in it; the launcher says so once. The
-prefix updates (above) do not add it - replacing wine-mono with .NET is
-done by a new installation. Your files in `~/Inventor` (drive `D:`) are not
-in the prefix and stay; you sign in to Autodesk again.
+### Installing again
 
-With Inventor closed - the prefix is the one `bash
-~/inventor-on-linux/scripts/migrate-prefix.sh --status` names on its first
-line (`~/.wine-inventor2026` here; for 2027 use 2027 throughout):
+A few changes reach an installation only through a new installation, not
+through the prefix updates:
+
+- an installation from a **non-English download made with v0.1-v0.4.1**:
+  those versions installed it as English, without its language packages
+  (Inventor quits at start or reports a component for AutoCAD files that
+  cannot be initialised);
+- an installation made **before 2026-11-11**: it has no .NET Framework 4.8,
+  so 3D PDF (Anark), Import CAD's Property Mapping and Shared Views do not
+  work in it (the launcher says so once).
+
+Your files in `~/Inventor` (drive `D:`) are not in the prefix and stay; you
+sign in to Autodesk again. Update the project first (above), then, with
+Inventor closed (for 2026 use 2026 throughout):
 
 ```bash
-mv ~/.wine-inventor2026 ~/.wine-inventor2026.old
+mv ~/.wine-inventor2027 ~/.wine-inventor2027.old
 ```
 
 ```bash
-export INV_YEAR=2026
+export INV_YEAR=2027
 ```
 
 ```bash
 bash ~/inventor-on-linux/scripts/install.sh ~/Downloads/Inventor
 ```
 
-(`~/Downloads/Inventor` is the folder with Autodesk's download, as for the
-first installation.) The old prefix is kept as `.old` - the scripts ignore
-it - until the new one works; then `rm -rf ~/.wine-inventor2026.old`. If
-`config.env` names the prefix (`INV_PREFIX=...`), move that one and give
-the installer the same path with `--prefix`.
+(`~/Downloads/Inventor` is the folder with Autodesk's download.) The menu
+entry is written again for the new prefix. The old prefix is kept as
+`.old` - the scripts ignore it - until the new one works; then
+`rm -rf ~/.wine-inventor2027.old`. If `config.env` names the prefix
+(`INV_PREFIX=...`), move that one and give the installer the same path
+with `--prefix`.
 
 ### Uninstall
 
@@ -413,11 +424,9 @@ the installer the same path with `--prefix`.
 bash ~/inventor-on-linux/scripts/uninstall.sh
 ```
 
-Removes the launcher entry, winum and older builds of this project's Wine
-(and fixes copied into the system's Wine by v0.1, by reinstalling Arch's
-`wine` package) and, after
-asking, the Wine prefix. Your Inventor files in
-`~/Inventor` are kept.
+Removes the launcher entry, winum (and older builds of this project's Wine)
+and, after asking, the Wine prefix. Your Inventor files in `~/Inventor` are
+kept.
 
 ## NixOS
 
@@ -493,8 +502,9 @@ Windows on the tested machines. The first start after installing takes longer.
 **Is it safe to run?** Read the scripts first - they are plain bash and
 Python, no compiled programs are in this repository. What they do:
 
-- `sudo` is used only for `pacman` (packages from the official Arch
-  repositories). Nothing outside your home folder is changed otherwise.
+- `sudo` is used only for your distribution's package manager (`pacman`,
+  `apt`, `dnf`; official repositories only), and it asks before it changes
+  anything. Nothing outside your home folder is changed otherwise.
 - Downloads: winum from [its GitHub releases](https://github.com/Harvi654/winum/releases) -
   built in public by winum's "Build Wine" workflow from Wine's source and
   winum's `patches/series`, published from a signed tag, checked against the
@@ -513,7 +523,7 @@ Python, no compiled programs are in this repository. What they do:
   and Microsoft's WebView2
   runtime. Inventor itself comes only from your own Autodesk download.
 - Everything else stays in your home folder: the Wine prefix
-  (`~/.wine-inventor2026`), winum, the launcher entry.
+  (`~/.wine-inventor2027`), winum, the launcher entry.
   Add-ins are on as on Windows, except the Autodesk Assistant (its panel
   is drawn wrongly under Wine) - [notes/disabled-addins.md](notes/disabled-addins.md).
 - `scripts/uninstall.sh` undoes it.
@@ -565,63 +575,49 @@ d3d12.
 Details, background and every problem found on the way:
 [docs/arch-hyprland.md](docs/arch-hyprland.md).
 
-## Roadmap
+## Plans
 
-Done:
+What we work on in the next weeks, roughly in this order (no promised
+dates - this is a hobby project):
 
-- [x] prebuilt Wine with the fixes, so nothing has to be compiled (v0.2)
-- [x] [winum](https://github.com/Harvi654/winum) as the Wine for Inventor
-      (winum-11.20-1): one Wine shared with other engineering programs, with
-      tests on real Windows for every fix
-- [x] a graphical installer, with several releases side by side (v0.2.1, v0.3, v0.4)
-- [x] Inventor 2027 (2027.2 - Arch, and a clean install in an Ubuntu 26.04 VM)
-- [x] Ubuntu / Debian (Ubuntu 26.04.1: clean installation of Inventor 2027
-      in a VM with the whole current installer - winum, .NET 4.0 + 4.8,
-      3D PDF and Stress Analysis working, 2026-11-11)
-- [x] Fedora (Fedora 44 Workstation installs and runs - first test in a VM)
-- [x] GPU ray tracing in Inventor 2027 (AMD and NVIDIA; winum's
-      vkd3d-proton, v0.4)
-- [x] 3D PDF (with .NET Framework 4.8)
-- [x] .NET Framework 4.8 in the prefix, set up by the installer (3D PDF,
-      Import CAD's Property Mapping; clean Inventor 2027.2 installation)
-- [x] Import CAD (STEP) into an assembly in 2027 - Reference and Convert
-      Model, with winum-11.20-2 (four ole32/packager fixes by @krokosik);
-      Property Mapping with .NET 4.8
-      ([#10](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/10), v0.4)
-- [x] updates that reach existing installations: numbered prefix
-      migrations, run by the launcher at every start (v0.4)
-- [x] the status bar workaround by default, until a Wine fix (migration
-      0003, v0.4)
-- [x] installer completeness review: a prefix compared with a Windows
-      installation of the same image (files and registry), base and update,
-      and the gaps closed ([review](docs/installer-completeness-review.md), v0.4)
+- **winum-11.23-1:** Wine 11.23 with the Content Center filter fix
+  ([#45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45))
+  and fixes for two regressions of Wine 11.23 itself; tests on Windows and
+  the Linux test suites passed, the last checks in AutoCAD and Revit are
+  running. Then a new release here.
+- **DirectX 12 and identical parts**
+  ([#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59)):
+  narrowed down to one instanced draw that puts every copy at the first
+  one's place; next a test on NVIDIA and a small test program for a bug
+  report to vkd3d-proton or Mesa.
+- **AutoCAD on Linux as a public project:** AutoCAD 2027 installs with this
+  project's installer, signs in, opens, draws and saves under winum. Its
+  repository (experimental) goes public once the steps for others are
+  written down.
+- **One installer for several Autodesk products** (Inventor, AutoCAD,
+  later Revit), with Autodesk's terms shown before installing and an
+  explicit yes, as Autodesk's own installer does
+  ([plan](docs/drafts/shared-installer-plan.md)).
+- **GPU ray tracing set up by the installer**, with a check whether the
+  card and driver support it.
+- **HiDPI screens:** Inventor's interface scaled to the screen's DPI.
+- Microsoft's Access Database Engine as an optional installer step, for
+  the Electrical Catalog Browser.
 
-Next release (in progress):
+Later:
 
-- [x] Wine 11.22 (winum-11.22-3: the 11.22 base plus Inventor Nastran's
-      fixes and ClearType font smoothing)
-- [ ] GPU ray tracing set up by the installer, with a check whether the card
-      and driver support it (Inventor 2027: Graphics Driver = DirectX 12 and
-      `EnableHydra`; the registry value of the Graphics Driver choice is still
-      to be found)
-- [ ] Microsoft's Access Database Engine as an optional installer step, for
-      the Electrical Catalog Browser
-- [ ] Autodesk's terms shown before installing, with an explicit yes (as
-      Autodesk's own installer does), and one installer for Inventor,
-      AutoCAD and Revit ([plan](docs/drafts/shared-installer-plan.md))
+- Weldments, Tube & Pipe, Cable & Harness, Inventor Studio - test in depth
+  and fix (testers who use them are welcome)
+- Inventor Nastran and the Autodesk Vault Basic client through the
+  installer (both work when installed by hand or are in review)
+- openSUSE (contribution in review)
+- more testing on other hardware (NVIDIA-only, Intel-only, laptops)
+- native Wayland, when Wine's Wayland driver can run Inventor's WebView2
+  pages and dialogs
 
-Later, roughly in this order:
-
-- [ ] Weldments, Tube & Pipe, Cable & Harness, Inventor Studio - test in
-      depth and fix (testers who use them are welcome)
-- [ ] Autodesk Vault Basic client (contribution in review)
-- [ ] openSUSE (contribution in review)
-- [ ] more testing on other hardware (NVIDIA-only, Intel-only, laptops)
-- [ ] other desktops: KDE Plasma and GNOME (Wayland) work in first tests -
-      Hyprland-specific parts are only window rules
-- [ ] AutoCAD (experiments, on the `autocad` branch)
-- [ ] native Wayland, when Wine's Wayland driver can run Inventor's
-      WebView2 pages and dialogs
+What is already done is in the release notes
+([docs/releases/](docs/releases/)); the former Roadmap list is in
+[docs/archive/readme-retired-2026-12-02.md](docs/archive/readme-retired-2026-12-02.md).
 
 ## Reporting problems
 

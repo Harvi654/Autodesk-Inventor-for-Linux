@@ -288,7 +288,7 @@ dotnet48_notice_once() {
     [ -z "$(mig_state_get notice.dotnet48)" ] || return 0
     info "This prefix has no .NET Framework 4.8 (installed before 2026-11-11): 3D PDF and"
     info "Import CAD's Property Mapping do not work in it. A new installation adds it - your"
-    info "files in ${INV_DATA_DIR:-~/Inventor} (D:) stay. How: README, \"3D PDF and Property Mapping in an older"
-    info "installation\" ($PROJECT_DIR/README.md). (Shown once.)"
+    info "files in ${INV_DATA_DIR:-~/Inventor} (D:) stay. How: README, \"Installing again\""
+    info "($PROJECT_DIR/README.md). (Shown once.)"
     mig_state_set notice.dotnet48 "$(date -u +%Y-%m-%dT%H:%M:%SZ) shown"
 }
