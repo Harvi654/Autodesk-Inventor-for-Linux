@@ -196,3 +196,10 @@ problem is not added.
   (a file `drive_c/Program Files/Autodesk/Inventor <year>/Bin/Inventor.exe`).
 - Wine and Inventor run on the maintainer's machine; ask for filtered logs
   (`grep`/`tail`) rather than whole files.
+- **Record Inventor's graphics driver** (Application Options > Hardware:
+  DirectX 11 or DirectX 12) with every test, report and comparison, and
+  compare two Wine builds only with the same driver (maintainer,
+  2026-12-03). Several drawing problems happen only with DirectX 12
+  (vkd3d-proton: #59, #64); on 2026-12-03 one of them looked like a
+  regression of Wine 11.23 because the 11.22 prefix it was compared with
+  was on DirectX 11.
