@@ -30,6 +30,21 @@ from gi.repository import Gio, GLib, Gtk, Pango  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.dirname(HERE)
 REPO = os.path.dirname(SCRIPTS)
+
+
+def terms_url():
+    """Autodesk's terms link, from scripts/lib/autodesk-terms.sh (one place for it)."""
+    try:
+        with open(os.path.join(SCRIPTS, "lib", "autodesk-terms.sh"), encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("AUTODESK_TERMS_URL="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "https://www.autodesk.com/company/terms-of-use/en/general-terms"
+
+
+TERMS_URL = terms_url()
 APP_ID = "io.github.harvi654.InventorInstaller"
 README = "https://github.com/Harvi654/Autodesk-Inventor-for-Linux#readme"
 
@@ -485,7 +500,7 @@ class Installer(Gtk.ApplicationWindow):
         elif name == "downloads":
             self.update_downloads_state()
         elif name == "summary":
-            self.next_btn.set_sensitive(self.summary_ok)
+            self.update_summary_button()
         elif name == "uninstall":
             self.next_btn.remove_css_class("suggested-action")
             self.next_btn.add_css_class("destructive-action")
@@ -936,7 +951,19 @@ class Installer(Gtk.ApplicationWindow):
         self.summary = label("", selectable=True)
         self.summary_ok = True
         box.append(self.summary)
+        # Autodesk's terms, as Autodesk's own installer asks on Windows:
+        # Install stays off until the box is ticked (install.sh then gets
+        # --accept-autodesk-terms). The text is only linked, not copied.
+        self.terms_check = Gtk.CheckButton()
+        self.terms_check.set_child(label(markup=(
+            "I agree to Autodesk's <a href='%s'>Terms of Use</a> (License and Services Agreement), "
+            "under which Autodesk software is installed." % TERMS_URL)))
+        self.terms_check.connect("toggled", lambda *_: self.update_summary_button())
+        box.append(self.terms_check)
         return box
+
+    def update_summary_button(self):
+        self.next_btn.set_sensitive(self.summary_ok and self.terms_check.get_active())
 
     def fill_summary(self):
         distro = self.settings.get("INV_DISTRO", "")
@@ -990,7 +1017,7 @@ class Installer(Gtk.ApplicationWindow):
         level, text = requirements.mem_check(req)
         lines += ["", "<b>Memory</b>: " + esc(text.split(": ", 1)[1])]
         self.summary.set_markup("\n".join(lines))
-        self.next_btn.set_sensitive(self.summary_ok)
+        self.update_summary_button()
 
     # --------------------------------------------------------------- progress
 
@@ -1255,6 +1282,8 @@ class Installer(Gtk.ApplicationWindow):
             args.append("--no-electrical")
         if not self.sw_desktop.get_active():
             args.append("--no-desktop")
+        if self.terms_check.get_active():
+            args.append("--accept-autodesk-terms")
         year, prefix = self.target()
         sel = self.selected_downloads()
         if not sel:   # a repair: the release's download unpacked earlier
