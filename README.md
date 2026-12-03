@@ -50,9 +50,9 @@ with one command. Both releases can be installed side by side.
 > winum-11.22-3, and updates that take only release tags signed by the
 > maintainer.
 >
-> **Coming in the next weeks:** see [Plans](#plans) - the next winum
-> release with the Content Center filter fix, and **AutoCAD on Linux** as
-> a public project of its own.
+> **Coming in the next weeks:** see [Plans](#plans) - winum-11.23-1 with
+> the Content Center filter fix (in the next release of this project), and
+> **AutoCAD on Linux** as a public project of its own.
 >
 > New features are added and tested all the time - see
 > [What works](#what-works) and [Plans](#plans). Items marked *Testing*
@@ -528,16 +528,19 @@ Details, background and every problem found on the way:
 What we work on in the next weeks, roughly in this order (no promised
 dates - this is a hobby project):
 
-- **winum-11.23-1:** Wine 11.23 with the Content Center filter fix
+- **winum-11.23-1** is released and used on `main`: Wine 11.23 with the
+  Content Center filter fix
   ([#45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45))
-  and fixes for two regressions of Wine 11.23 itself; tests on Windows and
-  the Linux test suites passed, the last checks in AutoCAD and Revit are
-  running. Then a new release here.
+  and fixes for two regressions of Wine 11.23 itself, checked in Inventor,
+  AutoCAD and Revit. It reaches installations with the next release here
+  (v0.4.3).
 - **DirectX 12 and identical parts**
   ([#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59)):
-  narrowed down to one instanced draw that puts every copy at the first
-  one's place; next a test on NVIDIA and a small test program for a bug
-  report to vkd3d-proton or Mesa.
+  the instanced draw Inventor uses for identical parts gets a vertex shader
+  without the per-instance inputs its layout declares, so every copy lands
+  at the first one's place; next: why that shader is chosen, and a test on
+  NVIDIA. Frame Analysis repaint on DirectX 12 is
+  [#64](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/64).
 - **AutoCAD on Linux as a public project:** AutoCAD 2027 installs with this
   project's installer, signs in, opens, draws and saves under winum. Its
   repository (experimental) goes public once the steps for others are
