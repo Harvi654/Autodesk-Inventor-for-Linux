@@ -176,8 +176,11 @@ done
 
 info "[3/4] starting Licensing Service $LIC_VER"
 wine "$LIC_EXE" >"$LOGDIR/licensing-$TS.log" 2>&1 &
-sleep 5
-pgrep -if '(^|[\\/])adsklicensingservice\.exe( |$)' >/dev/null && ok "Licensing Service running" || err "Licensing Service failed to start"
+if service_ready="$(python3 -I "$COMMON_DIR/licensing.py" "$WINEPREFIX" "$!")"; then
+    ok "$service_ready"
+else
+    warn "Licensing Service did not answer at the address in its .data file - continuing"
+fi
 
 # Experimental (INV_DRIVER_NAMES=1): the display adapters' user-mode driver
 # names (InstalledDisplayDrivers), which Windows drivers register and Wine
