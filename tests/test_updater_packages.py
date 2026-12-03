@@ -29,17 +29,44 @@ class UpdaterPackages(unittest.TestCase):
             "Autodesk Licensing", "EXE", "ODIS/AdskLicensing-installer.exe"))
         self.odis = fx.load_installer().odis
         self.image = self.odis.Image(str(root))
+        fx.write(root, "setup.xml",
+                 fx.app_xml("AutoCAD update", [
+                     ("AcadCore", "x64/acad/pkg.core.xml", ""),
+                     ("AdAccess", "x64/Access/pkg.access.xml", ""),
+                 ]).replace("Application", "Bundle"))
 
     def test_skip_updaters_by_payload_name(self):
         steps, skipped, missing = self.odis.plan(self.image, ["acad.en-US"])
         self.assertEqual([step["name"] for step in steps], ["Licensing", "AcadCore"])
-        self.assertEqual([name for name, _ in skipped], ["AdODIS", "AdAccess"])
+        self.assertEqual(skipped, [
+            ("AdODIS", "Autodesk installer (ODIS) itself - install it with --with AdODIS"),
+            ("AdAccess", self.odis.SKIP["access"] + " - install it with --with AdAccess"),
+        ])
+        self.assertEqual(missing, [])
+
+    def test_skip_canonical_names_even_without_manifests(self):
+        for name in ("Access", "ODIS"):
+            with self.subTest(name=name):
+                fx.write(self.image.root, "manifest/app.canonical.xml",
+                         fx.app_xml("Canonical name", [(name, "missing.xml", "")]))
+                steps, skipped, missing = self.odis.plan(self.image, ["canonical"])
+                self.assertEqual(steps, [])
+                self.assertEqual([package for package, _ in skipped], [name])
+                self.assertEqual(missing, [])
+
+    def test_update_bundle_skips_the_same_installers(self):
+        steps, skipped, missing = self.odis.plan_bundle(self.image, "setup.xml")
+        self.assertEqual([step["name"] for step in steps], ["Licensing", "AcadCore"])
+        self.assertEqual(skipped, [
+            ("AdODIS", "Autodesk installer (ODIS) itself"),
+            ("AdAccess", self.odis.SKIP["access"]),
+        ])
         self.assertEqual(missing, [])
 
     def test_explicit_package_selection(self):
-        steps, skipped, _ = self.odis.plan(self.image, ["acad.en-US"], extra=["adaccess"])
-        self.assertEqual([step["name"] for step in steps], ["Licensing", "AcadCore", "AdAccess"])
-        self.assertEqual([name for name, _ in skipped], ["AdODIS"])
+        steps, skipped, _ = self.odis.plan(self.image, ["acad.en-US"], extra=["adaccess", "adodis"])
+        self.assertEqual([step["name"] for step in steps], ["AdODIS", "Licensing", "AcadCore", "AdAccess"])
+        self.assertEqual(skipped, [])
 
     def test_include_all(self):
         steps, skipped, _ = self.odis.plan(self.image, ["acad.en-US"], include_all=True)

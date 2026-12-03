@@ -517,12 +517,18 @@ def plan_bundle(img, manifest, lang="en-US", include_all=False):
         mdir = os.path.join(img.root, "manifest")
         roots = ["manifest/" + f for f in sorted(os.listdir(mdir))
                  if f.startswith("app.") and f.endswith(".xml")] if os.path.isdir(mdir) else []
-    return _plan(img, roots, lang, include_all)
+    return _plan(img, roots, lang, include_all, extra=None)
 
 
 def _plan(img, roots, lang, include_all, extra=()):
     steps, seen, skipped, missing = [], set(), [], []
-    extra = {e.lower() for e in extra}
+    allow_selection = extra is not None
+    extra = {e.lower() for e in extra or ()}
+
+    def skip_updater(name, reason):
+        if allow_selection:
+            reason += " - install it with --with %s" % name
+        skipped.append((name, reason))
 
     def visit(name, rel, install_as, chain):
         key = rel.lower()
@@ -531,7 +537,7 @@ def _plan(img, roots, lang, include_all, extra=()):
         seen.add(key)
         skip_optional = not include_all and name.lower() not in extra
         if skip_optional and name.lower() in SKIP:
-            skipped.append((name, "%s - install it with --with %s" % (SKIP[name.lower()], name)))
+            skip_updater(name, SKIP[name.lower()])
             return
         # language-specific packages (x64/de-DE/...) only for the chosen language
         other = [p for p in rel.replace("\\", "/").split("/") if LOCALE.match(p) and p != lang]
@@ -549,7 +555,7 @@ def _plan(img, roots, lang, include_all, extra=()):
                 filename = os.path.basename(install.get("file", "").replace("\\", "/")).lower()
                 reason = SKIP_INSTALLERS.get(filename)
                 if reason:
-                    skipped.append((name, "%s - install it with --with %s" % (reason, name)))
+                    skip_updater(name, reason)
                     return
         for dep in root.findall("m:Dependencies/m:Package", NS):
             visit(dep.get("name", "?"), dep.get("path"), dep.get("installAs", ""), chain + [name])
