@@ -93,7 +93,7 @@ https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 | iLogic; export STEP, STL, PDF; 3D PDF | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
 | Stress Analysis, Frame Analysis, Dynamic Simulation | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
 | 3D view: Direct3D 11 (DXVK) | <img src="docs/images/status/works.svg" width="16" alt="">&nbsp;Works |  |
-| 3D view: Direct3D 12 (Inventor 2027) | <img src="docs/images/status/known-issue.svg" width="16" alt="">&nbsp;Known issue | some identical parts in assemblies are drawn as one (<a href="https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59">#59</a>) |
+| 3D view: Direct3D 12 (Inventor 2027) | <img src="docs/images/status/known-issue.svg" width="16" alt="">&nbsp;Known issue | some identical parts in assemblies are drawn as one (<a href="https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59">#59</a>); the left browser is not repainted when entering Frame Analysis (<a href="https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/64">#64</a>). Both are fine with Graphics Driver = DirectX 11 |
 | Ray tracing | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | CPU works; GPU ray tracing works in testing (Inventor 2027 only) |
 | Languages other than English | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | installed in the language of the download since v0.4.2 |
 | Weldments, Tube &amp; Pipe, Cable &amp; Harness, Inventor Studio | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | testers who use them are welcome |

@@ -50,6 +50,17 @@ body:
         - NixOS flake
     validations:
       required: true
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: Inventor's graphics driver
+      description: Application Options > Hardware > Graphics Driver. Several drawing problems happen only with one of them.
+      options:
+        - DirectX 12
+        - DirectX 11
+        - I don't know / Inventor does not start
+    validations:
+      required: true
   - type: textarea
     id: report
     attributes:
