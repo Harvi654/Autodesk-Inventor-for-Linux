@@ -67,7 +67,10 @@ mig_done() { [ -n "$(mig_state_get "done.$1")" ]; }
 mig_adopt() {
     [ -f "$(mig_state_file)" ] && return 0
     [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ] || return 0
-    mig_state_set "done.0001-base-setup" "$(date -u +%Y-%m-%dT%H:%M:%SZ) adopted (installed before migrations)"
+    # Record adoption before run_migrations initializes the schema. A schema-only
+    # state file would make the next run skip adoption after an interrupted write.
+    mig_state_set "done.0001-base-setup" "$(date -u +%Y-%m-%dT%H:%M:%SZ) adopted (installed before migrations)" ||
+        return 1
     info "prefix from before migrations: recorded as having the base setup (0001)"
 }
 

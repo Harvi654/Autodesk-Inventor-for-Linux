@@ -217,15 +217,19 @@ uses a unique temporary file, checks the write and flush before renaming, and
 serializes changes so a concurrent write keeps other keys.
 
 The unpacked-media cache still checks for a usable image (#48). It also
-checks the selected archives' names, sizes and modification times. An old
-empty marker is rebuilt once. The direct Python update path writes the same
-stamp in the cache root even when the image is in a nested folder.
+checks the selected archives' names, sizes and modification times. The
+first run from a download with an old, unstamped cache unpacks it again.
+Later runs reuse the stamped image if the archives have not changed. The
+direct Python update path writes the same stamp in the cache root even
+when the image is in a nested folder.
 
 The launcher and installer now wait for the local address in the licensing
 service's `.data` file, up to 60 seconds by default. The address can change
 each time the service starts. Synthetic tests cover interrupted writes, stale
 and nested caches, and the wait for a file and endpoint that appear after
-startup. Checking the service and cache with Autodesk media remains open.
+startup. The maintainer confirmed that a real Inventor prefix has a JSON
+`.data` file with a loopback `Addr` and that the port can vary. Waiting for
+the endpoint during a real install and launch remains to be verified.
 
 
 ### HiDPI / fractional scaling

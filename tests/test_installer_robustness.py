@@ -63,6 +63,29 @@ class RobustInstaller(unittest.TestCase):
         self.assertEqual(state.read_text(), "schema=1\nruntime=previous\n")
         self.assertEqual(list(state.parent.glob("state.tmp.*")), [])
 
+    def test_inventor_image_keeps_its_root_among_other_product_manifests(self):
+        media = self.root / "media"
+        inventor = media / "z-inventor" / "image"
+        other = media / "a-autocad" / "image"
+        fx.write(other, "manifest/app.acad.xml", fx.app_xml("AutoCAD", []))
+        fx.write(inventor, "manifest/app.inventor.xml", fx.app_xml("Inventor", []))
+        fx.write(media, "a-update/setup.xml", f'<Bundle xmlns="{fx.NS}"/>')
+        self.assertEqual(self.mod.odis.find_image(media), str(inventor))
+        self.assertEqual(self.mod.odis.find_image(inventor), str(inventor))
+        self.assertEqual(self.mod.odis.find_image(other.parent), str(other))
+
+    def test_adoption_reports_failed_state_write(self):
+        result = subprocess.run(
+            ["bash", "-c", 'source scripts/lib/migrations.sh; '
+             'inventor_year_in_prefix() { echo 2027; }; '
+             'mig_state_set() { return 1; }; '
+             'info() { echo "$*"; }; mig_adopt'],
+            cwd=fx.ROOT, env=dict(os.environ, WINEPREFIX=str(self.prefix)),
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("recorded as having", result.stdout)
+
     def test_direct_unpack_shares_the_stamp_and_reuses_nested_images(self):
         exe = self.root / "update.exe"
         exe.write_text("original")
