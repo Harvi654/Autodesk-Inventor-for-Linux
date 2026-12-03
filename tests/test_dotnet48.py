@@ -298,6 +298,17 @@ if [ "$1" = reg ]; then
                 printf '\n%s\n    %s    REG_SZ    %s\n\n' "$3" "$5" "${line##*|}"; exit 0 ;;
     esac
 fi
+if [ "$1" = cmd ]; then
+    batch="$(printf '%s' "$4" | tr '\\' '/' | cut -c4-)"
+    batch="$WINEPREFIX/drive_c/$batch"
+    printf '%s\n' "$INV_ODIS_INSTALLER_COMMAND" >> "$WINEPREFIX/calls.log"
+    # These synthetic installer paths have no spaces.
+    read -r exe _ <<< "$INV_ODIS_INSTALLER_COMMAND"
+    "$0" "$exe"
+    rc=$?
+    printf '%s\n' "$rc" > "$(dirname "$batch")/status.txt"
+    exit "$rc"
+fi
 case "$1" in
     *dotNetFx40_Full_x86_x64.exe)
         # .NET 4.0 brings mscoree.dll (Windows version noted for the test)
@@ -449,7 +460,8 @@ class InstallDotnet48(unittest.TestCase):
         inst = self.installer()
         self.assertTrue(inst.install_dotnet48(self.mod.odis.Image(str(self.img))))
         calls = self.calls()
-        self.assertLess(calls.index("dotNetFx40_Full_x86_x64.exe /q /c:install.exe /q"), calls.index("netfx_full.exe"))
+        self.assertLess(calls.index('dotNetFx40_Full_x86_x64.exe /q "/c:install.exe /q"'),
+                        calls.index("netfx_full.exe"))
         self.assertIn("winver-at-4.0: hkcu\\software\\wine|Version|winxp", calls)
         self.assertIn("winver-at-4.8: hkcu\\software\\wine|Version|win7", calls)
         reg = (self.prefix / "fake-registry").read_text()

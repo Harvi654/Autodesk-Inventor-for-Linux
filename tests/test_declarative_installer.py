@@ -84,20 +84,20 @@ class PreparedPrefixTests(unittest.TestCase):
             log = Path(instance.c) / f"users/{installer.USER}/AppData/Local/Temp/AdskLicensing-install.log"
             log.parent.mkdir(parents=True)
             step = {"name": "AdskLicensing", "file": "setup.exe", "params": "--mode unattended"}
-            with patch.object(instance, "log"), patch.object(instance, "run", side_effect=[250, 0]) as run:
+            with patch.object(instance, "log"), patch.object(instance, "run_windows_installer", side_effect=[250, 0]) as run:
                 self.assertFalse(instance.do_exe(step, "licensing.log"))
                 self.assertEqual(run.call_count, 1)
             log.write_text("Error code=LIC-INST-ERROR-250. Creating 'Current' link to version failed.")
-            with patch.object(instance, "log"), patch.object(instance, "run", side_effect=[250, 0]) as run:
+            with patch.object(instance, "log"), patch.object(instance, "run_windows_installer", side_effect=[250, 0]) as run:
                 self.assertTrue(instance.do_exe(step, "licensing.log"))
                 self.assertEqual(run.call_count, 2)
                 self.assertEqual(run.call_args_list[0].args[0], run.call_args_list[1].args[0])
             self.assertEqual(os.readlink(base / "Current"), "15.1.0.12339")
             self.assertEqual(os.readlink(base / "CurrentSDK"), "15.1.0.12339/AdskLicensingSDK")
-            with patch.object(instance, "log"), patch.object(instance, "run", side_effect=[250, 7]) as run:
+            with patch.object(instance, "log"), patch.object(instance, "run_windows_installer", side_effect=[250, 7]) as run:
                 self.assertFalse(instance.do_exe(step, "licensing.log"))
                 self.assertEqual(run.call_count, 2)
-            with patch.object(instance, "log"), patch.object(instance, "run", side_effect=[250, 63]):
+            with patch.object(instance, "log"), patch.object(instance, "run_windows_installer", side_effect=[250, 69009471]):
                 self.assertFalse(instance.do_exe(step, "licensing.log"))
             calls = []
 
@@ -108,9 +108,9 @@ class PreparedPrefixTests(unittest.TestCase):
                 log.write_text("Error code=LIC-INST-ERROR-69009471. "
                                "Starting Windows service during installation-skip workflow failed: "
                                "Calling system API failed, (error code 1053)")
-                return 63
+                return 69009471
 
-            with patch.object(instance, "log"), patch.object(instance, "run", side_effect=vendor_retry):
+            with patch.object(instance, "log"), patch.object(instance, "run_windows_installer", side_effect=vendor_retry):
                 self.assertTrue(instance.do_exe(step, "licensing.log"))
             self.assertEqual(len(calls), 2)
 
