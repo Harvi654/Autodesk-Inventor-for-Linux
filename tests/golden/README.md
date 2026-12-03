@@ -6,10 +6,12 @@ fresh-prefix defaults and reads the image's manifests without running Wine.
 
 Generate the full Inventor 2027 product plan from the unpacked Create
 Installer image. Point to the directory containing `manifest/app.inventor.xml`.
+The full-image reference covers Inventor 2027.0 build 192. The bundled
+2027.2 update has a separate reference.
 
 ```bash
 export INV_PRODUCT_IMAGE="/path/to/unpacked/Inventor-2027"
-python3 tools/golden-plan.py "$INV_PRODUCT_IMAGE" > tests/golden/inventor-2027.txt
+python3 tools/golden-plan.py "$INV_PRODUCT_IMAGE" > tests/golden/inventor-2027-full.txt
 ```
 
 Generate the Inventor 2027.2 update plan separately from the unpacked update
@@ -28,6 +30,6 @@ before updating the saved plan.
 ```bash
 export INV_PRODUCT_IMAGE="/path/to/unpacked/Inventor-2027"
 export INV_UPDATE_IMAGE="/path/to/unpacked/Inventor_2027.2_Update"
-python3 tools/golden-plan.py "$INV_PRODUCT_IMAGE" --check tests/golden/inventor-2027.txt
+python3 tools/golden-plan.py "$INV_PRODUCT_IMAGE" --check tests/golden/inventor-2027-full.txt
 python3 tools/golden-plan.py "$INV_UPDATE_IMAGE" --check tests/golden/inventor-2027.2.txt
 ```
