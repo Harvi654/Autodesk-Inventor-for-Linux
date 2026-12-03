@@ -85,6 +85,25 @@ class Unpack(unittest.TestCase):
         self.assertEqual(img, str(self.cache / GROUP / "image"))
         self.assertEqual(self.unpacked(), [])
 
+    def test_same_name_with_changed_timestamp_is_unpacked_again(self):
+        exe, data = self.download()
+        img, _ = self.unpack(exe, data)
+        stale_file = Path(img) / "old-file"
+        stale_file.touch()
+        st = data.stat()
+        os.utime(data, ns=(st.st_atime_ns, st.st_mtime_ns + 1))
+        self.assertEqual(self.unpack(exe, data)[0], img)
+        self.assertEqual(self.unpacked(), [str(data), str(data)])
+        self.assertFalse(stale_file.exists())
+
+    def test_unstamped_cache_with_an_image_is_rebuilt_once(self):
+        exe, data = self.download()
+        img, _ = self.unpack(exe, data)
+        (self.cache / GROUP / ".unpacked").write_text("")
+        self.assertEqual(self.unpack(exe, data)[0], img)
+        self.assertEqual(self.unpack(exe, data)[0], img)
+        self.assertEqual(self.unpacked(), [str(data), str(data)])
+
     def test_cache_without_image_is_unpacked_again(self):
         # what issue #47 had: a finished unpack of the self-extractor only
         exe, data = self.download()

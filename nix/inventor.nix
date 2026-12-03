@@ -121,6 +121,7 @@ let
       ../scripts/install-from-image.py
       ../scripts/lib/odis.py
       ../scripts/lib/regf.py
+      ../scripts/lib/licensing.py
       ../scripts/lib/bsdtar.env
       ../scripts/lib/licenses
     ];

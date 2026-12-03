@@ -30,6 +30,11 @@ download_group() {   # ..._db_001_002.exe -> ..._db
     echo "${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
 }
 
+media_stamp() {
+    python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import odis; print(odis.media_stamp(sys.argv[2:]))' \
+        "$COMMON_DIR" "$@"
+}
+
 # Unpack Autodesk .exe/.7z downloads (7-Zip self-extractors) into one folder
 # in $CACHE and print the install image in it ("" when it is not one).
 #
@@ -39,8 +44,8 @@ download_group() {   # ..._db_001_002.exe -> ..._db
 # copy is reused only while it still holds an image: one without (an
 # interrupted or wrong unpack from an earlier run, issue #47) is unpacked
 # again instead of being skipped on every run.
-unpack() {
-    local group dest f img parts=() f7=() out
+unpack() (
+    local group dest f img parts=() f7=() out stamp old_stamp lock
     group="$(download_group "$1")"
     dest="$CACHE/$group"
     for f in "$@"; do case "${f,,}" in *.7z) f7+=("$f") ;; esac; done
@@ -55,13 +60,22 @@ unpack() {
         fi
     fi
     if [ ${#f7[@]} -gt 0 ]; then parts=("${f7[@]}"); else parts=("$@"); fi
+    mkdir -p "$CACHE" || return 1
+    exec {lock}>"$dest.lock" || return 1
+    flock "$lock" || return 1
+    stamp="$(media_stamp "${parts[@]}")" || return 1
     if [ -f "$dest/.unpacked" ]; then
         img="$(find_image "$dest")"
-        if [ -n "$img" ]; then echo "$img"; return 0; fi
-        warn "$dest holds no install image (an earlier unpack was incomplete) - unpacking again"
+        if [ -z "$img" ]; then
+            warn "$dest holds no install image (an earlier unpack was incomplete) - unpacking again"
+        else
+            IFS= read -r old_stamp < "$dest/.unpacked" || old_stamp=""
+            if [ "$old_stamp" = "$stamp" ]; then echo "$img"; return 0; fi
+            info "cached media stamp differs - unpacking again" >&2
+        fi
     fi
-    rm -rf "$dest"
-    mkdir -p "$dest"
+    rm -rf "$dest" || return 1
+    mkdir -p "$dest" || return 1
     for f in "${parts[@]}"; do
         info "unpacking $(basename "$f") (several minutes, up to ${REQ_MEDIA_GB} GB)" >&2
         if ! out="$(7z x -y -o"$dest" "$f" 2>&1)"; then
@@ -80,6 +94,11 @@ unpack() {
         rm -rf "$dest"
         return 0
     fi
-    touch "$dest/.unpacked"
+    if [ "$(media_stamp "${parts[@]}")" != "$stamp" ]; then
+        warn "download changed while unpacking - try again"
+        rm -rf "$dest"
+        return 1
+    fi
+    printf '%s\n' "$stamp" > "$dest/.unpacked.tmp" && mv -f "$dest/.unpacked.tmp" "$dest/.unpacked" || return 1
     echo "$img"
-}
+)

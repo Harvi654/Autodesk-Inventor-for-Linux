@@ -34,14 +34,20 @@ mig_state_get() {   # KEY -> value ("" when not set)
     sed -n "s/^$(printf '%s' "$1" | sed 's/[.[\*^$/]/\\&/g')=//p" "$f" | tail -1
 }
 
-mig_state_set() {   # KEY VALUE
-    local f tmp; f="$(mig_state_file)"
-    mkdir -p "$(mig_state_dir)"
-    tmp="$f.tmp.$$"
-    { [ -f "$f" ] && grep -v "^$(printf '%s' "$1" | sed 's/[.[\*^$/]/\\&/g')=" "$f" || true
-      printf '%s=%s\n' "$1" "$2"; } > "$tmp"
-    mv -f "$tmp" "$f"
-}
+mig_state_set() (   # KEY VALUE
+    local f tmp lock
+    f="$(mig_state_file)"
+    mkdir -p "$(mig_state_dir)" || return 1
+    exec {lock}>"$f.lock" || return 1
+    flock "$lock" || return 1
+    tmp="$(mktemp "$f.tmp.XXXXXX")" || return 1
+    trap 'rm -f -- "$tmp"' EXIT
+    if [ -f "$f" ]; then
+        awk -v key="$1" 'index($0, key "=") != 1' "$f" > "$tmp" || return 1
+    fi
+    printf '%s=%s\n' "$1" "$2" >> "$tmp" || return 1
+    sync -d "$tmp" && mv -f -- "$tmp" "$f"
+)
 
 mig_files() {   # all step files, in order
     local f
@@ -61,7 +67,6 @@ mig_done() { [ -n "$(mig_state_get "done.$1")" ]; }
 mig_adopt() {
     [ -f "$(mig_state_file)" ] && return 0
     [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ] || return 0
-    mig_state_set schema 1
     mig_state_set "done.0001-base-setup" "$(date -u +%Y-%m-%dT%H:%M:%SZ) adopted (installed before migrations)"
     info "prefix from before migrations: recorded as having the base setup (0001)"
 }
@@ -173,7 +178,7 @@ mig_run_one() {   # FILE [force] - 0 done or put off, 1 failed (prefix restored)
     backup="$(MIG_BACKUP=""; source "$f"; echo "$MIG_BACKUP")"
     if ! mig_exec "$f" mig_needed; then needed=no; fi
     if [ "$needed" = no ] && [ "${2:-}" != force ]; then
-        mig_state_set "done.$id" "$(date -u +%Y-%m-%dT%H:%M:%SZ) already so"
+        mig_state_set "done.$id" "$(date -u +%Y-%m-%dT%H:%M:%SZ) already so" || return 1
         info "$id: $desc - already so"
         return 0
     fi
@@ -192,7 +197,7 @@ mig_run_one() {   # FILE [force] - 0 done or put off, 1 failed (prefix restored)
         # as it was, not recorded as done, Inventor still starts; the next
         # automatic run tries again after MIG_DEFER_HOURS
         if [ "$backup" != none ]; then mig_restore "$id" >/dev/null || true; fi
-        mig_state_set "deferred.$id" "$(date +%s)"
+        mig_state_set "deferred.$id" "$(date +%s)" || return 1
         warn "$id put off: it cannot be done now - Inventor starts without it; tried again after" \
              "$MIG_DEFER_HOURS h, or now with: bash scripts/migrate-prefix.sh --run $id"
         return 0
@@ -204,7 +209,11 @@ mig_run_one() {   # FILE [force] - 0 done or put off, 1 failed (prefix restored)
         fi
         return 1
     fi
-    mig_state_set "done.$id" "$(date -u +%Y-%m-%dT%H:%M:%SZ) applied"
+    if ! mig_state_set "done.$id" "$(date -u +%Y-%m-%dT%H:%M:%SZ) applied"; then
+        err "could not record $id as applied"
+        if [ "$backup" != none ]; then mig_restore "$id"; fi
+        return 1
+    fi
     ok "$id done"
 }
 
@@ -227,8 +236,8 @@ run_migrations() {
         return 1
     fi
     # finish-install.sh (--with-base) sets up the prefix now: nothing to adopt
-    [ "$with_base" = 1 ] || mig_adopt
-    mig_state_set schema 1
+    if [ "$with_base" != 1 ]; then mig_adopt || return 1; fi
+    mig_state_set schema 1 || return 1
     if [ ${#ids[@]} -gt 0 ]; then
         for id in "${ids[@]}"; do
             f="$MIG_DIR/$id.sh"

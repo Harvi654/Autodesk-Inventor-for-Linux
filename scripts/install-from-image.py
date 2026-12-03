@@ -29,6 +29,8 @@ failure you can fix things and simply rerun - it continues where it stopped.
 Logs: logs/odis-install-<time>/
 """
 import argparse
+from contextlib import contextmanager
+import fcntl
 import glob
 import hashlib
 import json
@@ -81,12 +83,30 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 # Run from the project (scripts/), not as a copy: odis.py and regf.py are in
 # scripts/lib next to it - and a folder named "odis" in an Autodesk image must
 # not be imported instead.
-if not all(os.path.isfile(os.path.join(HERE, "lib", m)) for m in ("odis.py", "regf.py")):
+if not all(os.path.isfile(os.path.join(HERE, "lib", m)) for m in ("odis.py", "regf.py", "licensing.py")):
     sys.exit("install-from-image.py needs the scripts/lib folder of this project next to it - run it "
              "from the project (bash scripts/install.sh DOWNLOAD does), not as a copy")
 sys.path.insert(0, os.path.join(HERE, "lib"))
+import licensing  # noqa: E402
 import odis  # noqa: E402
 import regf  # noqa: E402
+
+
+@contextmanager
+def atomic_text(path):
+    """Write and flush a temporary sibling before replacing the destination."""
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=os.path.basename(path) + ".tmp-",
+                                     dir=os.path.dirname(path), delete=False) as out:
+        tmp = out.name
+        try:
+            yield out
+            out.flush()
+            os.fsync(out.fileno())
+            out.close()
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
 PROJECT = os.path.dirname(HERE)
 USER = os.environ.get("USER") or "user"
@@ -432,10 +452,12 @@ class Installer:
     def mark_done(self, key):
         if self.a.dry_run:
             return
-        st = self.state()
-        st[key] = time.strftime("%Y-%m-%d %H:%M:%S")
-        with open(self.state_file, "w") as f:
-            json.dump(st, f, indent=1)
+        with open(self.state_file + ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            st = self.state()
+            st[key] = time.strftime("%Y-%m-%d %H:%M:%S")
+            with atomic_text(self.state_file) as out:
+                json.dump(st, out, indent=1)
 
     # --- variables of the image -------------------------------------------
     # ODIS fills in more variables than the folders above: the image's
@@ -886,7 +908,7 @@ class Installer:
         if self.a.dry_run:
             return
         os.makedirs(self.adix_record_dir(), exist_ok=True)
-        with open(self.adix_record_path(identity), "w") as f:
+        with atomic_text(self.adix_record_path(identity)) as f:
             json.dump({"identity": identity, "name": s["name"], "package": s.get("display") or s["name"],
                        "version": s.get("version", ""), "files": sorted(set(files), key=str.lower)}, f, indent=0)
 
@@ -1751,9 +1773,14 @@ class Installer:
             return
         win = "C:\\" + os.path.relpath(sorted(exe)[-1], self.c).replace("/", "\\")
         self.log("      starting the licensing service as a process (%s)" % win)
-        out = open(os.path.join(self.logdir, "licensing-service.log"), "ab")
-        self._lic_proc = subprocess.Popen(["wine", win], env=self.env, stdout=out, stderr=subprocess.STDOUT)
-        time.sleep(8)   # it answers on 127.0.0.1:44511 within a few seconds
+        with open(os.path.join(self.logdir, "licensing-service.log"), "ab") as out:
+            self._lic_proc = subprocess.Popen(["wine", win], env=self.env, stdout=out, stderr=subprocess.STDOUT)
+        elapsed = licensing.wait_for_service(self.prefix, lambda: self._lic_proc.poll() is None,
+                                             licensing.wait_timeout())
+        if elapsed is None:
+            self.log("      WARN licensing service not answering - going on")
+        else:
+            self.log("      licensing service answering after %.1fs" % elapsed)
 
     def stop_licensing_service(self):
         if self._lic_proc is None:
@@ -1773,25 +1800,42 @@ def unpack_exe(exe, dry_run=False):
     dest = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
                         "inventor-on-linux", "media", name)
     marker = os.path.join(dest, ".unpacked")
-    if os.path.isfile(marker):
-        return dest
-    sevenzip = shutil.which("7zz") or shutil.which("7z") or shutil.which("7za")
-    if not sevenzip:
-        sys.exit("7z not found - install the 7zip (Arch) / p7zip-full (Debian) package")
-    print("unpacking %s -> %s" % (exe, dest), flush=True)
+
+    def cached_image(stamp):
+        try:
+            with open(marker, encoding="utf-8") as f:
+                if f.readline().rstrip("\n") == stamp:
+                    return odis.find_image(dest)
+        except (OSError, UnicodeError):
+            pass
+        return None
+
     if dry_run:
-        return dest
-    os.makedirs(dest, exist_ok=True)
-    if subprocess.call([sevenzip, "x", "-y", "-o" + dest, exe], stdout=subprocess.DEVNULL) != 0:
-        sys.exit("could not unpack %s with 7z" % exe)
-    # some packages put the image one folder deeper
-    if odis.image_kind(dest) is None:
-        subs = [os.path.join(dest, d) for d in os.listdir(dest) if os.path.isdir(os.path.join(dest, d))]
-        hits = [d for d in subs if odis.image_kind(d)]
-        if len(hits) == 1:
-            dest = hits[0]
-    open(os.path.join(dest, ".unpacked"), "w").close()
-    return dest
+        return cached_image(odis.media_stamp([exe])) or dest
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stamp = odis.media_stamp([exe])
+        image = cached_image(stamp)
+        if image:
+            return image
+        sevenzip = shutil.which("7zz") or shutil.which("7z") or shutil.which("7za")
+        if not sevenzip:
+            sys.exit("7z not found - install the 7zip (Arch) / p7zip-full (Debian) package")
+        print("unpacking %s -> %s" % (exe, dest), flush=True)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        os.makedirs(dest)
+        if subprocess.call([sevenzip, "x", "-y", "-o" + dest, exe], stdout=subprocess.DEVNULL) != 0:
+            sys.exit("could not unpack %s with 7z" % exe)
+        image = odis.find_image(dest)
+        if not image:
+            sys.exit("no Autodesk install image in the unpacked download")
+        if odis.media_stamp([exe]) != stamp:
+            sys.exit("download changed while unpacking - try again")
+        with atomic_text(marker) as out:
+            out.write(stamp + "\n")
+        return image
 
 
 def main():
@@ -1858,7 +1902,7 @@ def main():
     Installer(a).main()
     # remembered for the updates, which may carry every language
     if odis.image_kind(a.image) == "product" and not a.dry_run and os.path.isdir(prefix):
-        with open(lang_file, "w") as f:
+        with atomic_text(lang_file) as f:
             f.write(a.lang + "\n")
 
 
