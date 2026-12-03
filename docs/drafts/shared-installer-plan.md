@@ -189,6 +189,14 @@ below), as they concern every product.
 
 ## Autodesk's terms before installing
 
+Done 2026-12-03 (`scripts/lib/autodesk-terms.sh`, `install.sh`, the GUI's
+tick box, `tests/test_autodesk_terms.py`). The images carry no text of the
+agreement (only `ODIS/7z-license.txt`; `setup.xml` names none), so the
+installer links the page that ODIS's "Terms of Use" link opens (checked by
+the maintainer on Windows); the acceptance is recorded once per prefix in
+`<prefix>/.inventor-on-linux/autodesk-terms` (date, link, how). Nix: the
+flag at @krokosik's next batch update.
+
 On Windows, Autodesk's installer (ODIS) shows the terms and goes on only
 after the user agrees. Our installer runs the packages directly; the
 manifests themselves pass `ADSK_EULA_STATUS=#1` to the MSI packages (the

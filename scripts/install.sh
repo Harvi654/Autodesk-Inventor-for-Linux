@@ -34,6 +34,12 @@
 #   --skip-wine        don't install/check Wine
 #   --no-desktop       no app-launcher entry (e.g. for a test prefix)
 #   --no-image-updates leave out the updates the image carries in WF5/
+#   --accept-autodesk-terms  agree to Autodesk's terms without the question
+#                      (unattended runs); otherwise the installer asks once
+#
+# Autodesk software is installed under Autodesk's terms (License and Services
+# Agreement, Terms of Use), as Autodesk's own installer asks on Windows:
+# https://www.autodesk.com/company/terms-of-use/en/general-terms
 #
 # A log of everything is written to logs/install-<date>.log.
 
@@ -44,7 +50,7 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 _ORIG_ARGS=("$@")
 PREFIX="$INV_PREFIX"
 PREFIX_GIVEN=0
-APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ARGS=()
+APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix) PREFIX="$2"; PREFIX_GIVEN=1; shift ;;
@@ -56,7 +62,8 @@ while [ $# -gt 0 ]; do
         --skip-wine) SKIP_WINE=1 ;;
         --no-desktop) NO_DESKTOP=1 ;;
         --no-image-updates) NO_IMAGE_UPDATES=1 ;;
-        -h|--help) sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --accept-autodesk-terms) ACCEPT_TERMS=1 ;;
+        -h|--help) sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) die "unknown option: $1 (see --help)" ;;
         *) ARGS+=("$1") ;;
     esac
@@ -131,6 +138,7 @@ fi
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media"
 
 . "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack, image_updates_to_add
+. "$COMMON_DIR/autodesk-terms.sh"   # autodesk_terms_gate
 
 step "Checking..."
 [ "$EUID" -ne 0 ] || die "run this as your normal user, not with sudo - it asks for the password itself"
@@ -187,6 +195,8 @@ while IFS=$'\t' read -r disk_state disk_text; do
 done < <(inv_requirements disk "${disk_opts[@]}" || true)
 info "prefix:  $PREFIX"
 info "log:     $LOG"
+# Autodesk's terms before anything is installed, as ODIS does (once per prefix)
+autodesk_terms_gate "$PREFIX" "$ACCEPT_TERMS" || exit 1
 # sudo only for the system packages (phase0-setup.sh); no later step uses
 # it. The graphical installer asks for the password when they are installed.
 if [ -z "${INV_GUI:-}" ] && [ "$SKIP_PKG" -eq 0 ]; then

@@ -244,13 +244,19 @@ Wine (~220 MB, see [How it works](#how-it-works)), unpacks the download, runs
 Autodesk's installers, sets up the Wine prefix and adds Inventor to your app
 launcher.
 
+Before anything is installed it asks you to agree to Autodesk's terms - the
+[License and Services Agreement / Terms of Use](https://www.autodesk.com/company/terms-of-use/en/general-terms)
+that Autodesk's own installer shows on Windows - once per prefix (type `yes`;
+`--accept-autodesk-terms` for unattended runs; the graphical installer has a
+tick box).
+
 If it stops, fix what it reports and run the same command again - finished
 steps are skipped. The log is in `logs/install-*.log`.
 
 Options: `--no-content` (leave out Content Center), `--no-trueview` (leave
 out DWG TrueView, which Autodesk's own installer adds with Inventor on
 Windows), `--no-electrical` (likewise for the Electrical Catalog Browser),
-`--prefix DIR`, `--help` for the rest.
+`--prefix DIR`, `--accept-autodesk-terms`, `--help` for the rest.
 
 The default plan skips Autodesk Access and the ODIS installer, including
 their alternate package names. For a product image, `--with NAME` in
