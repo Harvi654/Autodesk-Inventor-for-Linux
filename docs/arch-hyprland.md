@@ -86,21 +86,6 @@ What had to be worked around (all handled by the scripts):
 | Login never returns to Inventor | `adskidmgr://` callback went to the default prefix | `launch-inventor.sh` records the running prefix for the callback |
 | "Failed to initialize a component for accessing AutoCAD files. Error 82" | no `RealDWGSettings.xml` in the profile | `finish-install.sh` writes it |
 
-### Full exit codes from Windows installers
-
-The Inventor 2027.2 update's .NET Desktop Runtime 10.0.0 reported an
-error after the product image installed 10.0.9. Its setup log recorded a
-skipped downgrade (1638), while Linux exposed only 102 and the installer
-printed FAILED. The MSI, MSP and EXE package runners now use a Wine batch
-file that records the full Windows exit code before returning to Linux.
-The .NET Desktop Runtime downgrade and the reboot results 1641 and 3010
-are logged as OK with their reason.
-
-A synthetic winum 11.23-1 probe measured those three return values and
-the status `0xc0000005` without running Autodesk installers. The probe
-also checked Unicode, spaces, quotes and literal percent signs in EXE
-arguments. An installation or update from the real media remains open.
-
 ### Updates (e.g. 2026.4)
 
 ```bash
@@ -1234,6 +1219,21 @@ installer's .NET Framework 4.8 step (section ".NET Framework 4.8 in the
 prefix") turns the two add-ins on. Open: L4 with winum-11.20-1 and a prefix
 from the clean installation, and tests by others.
 Measurements: [wine-repro/oleaut32-typelib-cache](wine-repro/oleaut32-typelib-cache/README.md).
+
+## Full exit codes from Windows installers
+
+The Inventor 2027.2 update's .NET Desktop Runtime 10.0.0 reported an
+error after the product image installed 10.0.9. Its setup log recorded a
+skipped downgrade (1638), while Linux exposed only 102 and the installer
+printed FAILED. The MSI, MSP and EXE package runners now use a Wine batch
+file that records the full Windows exit code before returning to Linux.
+The .NET Desktop Runtime downgrade and the reboot results 1641 and 3010
+are logged as OK with their reason.
+
+A synthetic winum 11.23-1 probe measured those three return values and
+the status `0xc0000005` without running Autodesk installers. The probe
+also checked Unicode, spaces, quotes and literal percent signs in EXE
+arguments. An installation or update from the real media remains open.
 
 ## .NET Framework 4.8 in the prefix (installer step)
 
