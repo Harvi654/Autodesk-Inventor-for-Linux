@@ -86,6 +86,21 @@ What had to be worked around (all handled by the scripts):
 | Login never returns to Inventor | `adskidmgr://` callback went to the default prefix | `launch-inventor.sh` records the running prefix for the callback |
 | "Failed to initialize a component for accessing AutoCAD files. Error 82" | no `RealDWGSettings.xml` in the profile | `finish-install.sh` writes it |
 
+### Full exit codes from Windows installers
+
+The Inventor 2027.2 update's .NET Desktop Runtime 10.0.0 reported an
+error after the product image installed 10.0.9. Its setup log recorded a
+skipped downgrade (1638), while Linux exposed only 102 and the installer
+printed FAILED. The MSI, MSP and EXE package runners now use a Wine batch
+file that records the full Windows exit code before returning to Linux.
+The .NET Desktop Runtime downgrade and the reboot results 1641 and 3010
+are logged as OK with their reason.
+
+A synthetic winum 11.23-1 probe measured those three return values and
+the status `0xc0000005` without running Autodesk installers. The probe
+also checked Unicode, spaces, quotes and literal percent signs in EXE
+arguments. An installation or update from the real media remains open.
+
 ### Updates (e.g. 2026.4)
 
 ```bash
@@ -2026,6 +2041,13 @@ Windows. Three rounds done today (old version, Network Address control,
 `EndDialog`); stopped here per the three-round rule.
 
 ## Result log
+
+**2026-12-03 - Full Windows installer exit codes:** the 2027.2 update's
+.NET Desktop Runtime downgrade (1638) used to show as a failure (102).
+The Wine wrapper now records the full code. A synthetic winum run
+verified the status capture and argument handling. Checking the real
+image with this wrapper is pending.
+
 
 **2026-12-03 - Native Wayland on winum-11.23-1: unchanged; Neutron's Wayland patches do not port quickly:** the Home page is not drawn and dialogs are broken with `Graphics=wayland`, as on 2026-11-07. Only 12 of neutron-wine's 86 Wayland-driver patches apply to vanilla Wine 11.23; the rest depend on Wine-Staging, Wine 11.10's driver and Neutron's other patches. neutron-wine's own build on a prefix copy draws dialogs and takes dimension input correctly, the Home page still not; a guide for later, not pursued now ([Native Wayland summary](#native-wayland-summary-not-ready-for-inventor-2026-10-26)).
 
