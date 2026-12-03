@@ -24,12 +24,6 @@ find_image() {
     return 0
 }
 
-download_group() {   # ..._db_001_002.exe -> ..._db
-    local name
-    name="$(basename "${1%.*}")"
-    echo "${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
-}
-
 # Updates an install image carries: Autodesk's Create Installer puts the
 # updates chosen for a deployment into WF5/ (Inventor_2027.2_Update.exe), and
 # its Setup.exe runs them after the product. Oldest first.
@@ -58,6 +52,12 @@ image_updates_to_add() {   # IMAGE -> unpacked update images
         echo "$img"
     done < <(image_updates "$1")
     return 0
+}
+
+download_group() {   # ..._db_001_002.exe -> ..._db
+    local name
+    name="$(basename "${1%.*}")"
+    echo "${name%_[0-9][0-9][0-9]_[0-9][0-9][0-9]}"
 }
 
 # Unpack Autodesk .exe/.7z downloads (7-Zip self-extractors) into one folder
