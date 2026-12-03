@@ -48,6 +48,12 @@ SKIP = {
     "odis": "Autodesk installer (ODIS) itself",
 }
 
+# Product manifests can use different names for the same installer.
+SKIP_INSTALLERS = {
+    "adaccess-installer.exe": SKIP["access"],
+    "adodis-installer.exe": SKIP["odis"],
+}
+
 
 LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
 
@@ -511,21 +517,27 @@ def plan_bundle(img, manifest, lang="en-US", include_all=False):
         mdir = os.path.join(img.root, "manifest")
         roots = ["manifest/" + f for f in sorted(os.listdir(mdir))
                  if f.startswith("app.") and f.endswith(".xml")] if os.path.isdir(mdir) else []
-    return _plan(img, roots, lang, include_all)
+    return _plan(img, roots, lang, include_all, extra=None)
 
 
 def _plan(img, roots, lang, include_all, extra=()):
     steps, seen, skipped, missing = [], set(), [], []
-    extra = {e.lower() for e in extra}
+    allow_selection = extra is not None
+    extra = {e.lower() for e in extra or ()}
+
+    def skip_updater(name, reason):
+        if allow_selection:
+            reason += " - install it with --with %s" % name
+        skipped.append((name, reason))
 
     def visit(name, rel, install_as, chain):
         key = rel.lower()
         if key in seen:
             return
         seen.add(key)
-        # asked for by name (--with ags): installed although on the skip list
-        if not include_all and name.lower() in SKIP and name.lower() not in extra:
-            skipped.append((name, "%s - install it with --with %s" % (SKIP[name.lower()], name)))
+        skip_optional = not include_all and name.lower() not in extra
+        if skip_optional and name.lower() in SKIP:
+            skip_updater(name, SKIP[name.lower()])
             return
         # language-specific packages (x64/de-DE/...) only for the chosen language
         other = [p for p in rel.replace("\\", "/").split("/") if LOCALE.match(p) and p != lang]
@@ -537,6 +549,14 @@ def _plan(img, roots, lang, include_all, extra=()):
             missing.append((name, rel, " <- ".join(chain)))
             return
         root = ET.parse(mpath).getroot()
+        if skip_optional:
+            install = root.find("m:Configuration/m:InstallFile", NS)
+            if install is not None:
+                filename = os.path.basename(install.get("file", "").replace("\\", "/")).lower()
+                reason = SKIP_INSTALLERS.get(filename)
+                if reason:
+                    skip_updater(name, reason)
+                    return
         for dep in root.findall("m:Dependencies/m:Package", NS):
             visit(dep.get("name", "?"), dep.get("path"), dep.get("installAs", ""), chain + [name])
         s = _step(root, name, install_as, rel, img, lang)

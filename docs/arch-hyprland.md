@@ -86,6 +86,23 @@ What had to be worked around (all handled by the scripts):
 | Login never returns to Inventor | `adskidmgr://` callback went to the default prefix | `launch-inventor.sh` records the running prefix for the callback |
 | "Failed to initialize a component for accessing AutoCAD files. Error 82" | no `RealDWGSettings.xml` in the profile | `finish-install.sh` writes it |
 
+### Autodesk Access and ODIS in the install plan
+
+Autodesk Access offers product updates. ODIS is Autodesk's installation
+engine. The project reads the ODIS image manifests and runs the selected
+packages directly. The AutoCAD 2027 manifest used different dependency
+names from Inventor's, so both packages made it into the plan. The
+planner now also recognizes `AdAccess-installer.exe` and
+`AdODIS-installer.exe` by their exact filenames. The filter applies to
+product images and update bundles. `--with` retains the explicit package
+selection for product images.
+
+To check an image, run `python3 scripts/odis-plan.py IMAGE --app acad.en-US`
+for AutoCAD or omit `--app` for Inventor. The plan shows skipped packages
+and the reason. The synthetic test covers the alternate names, a nested
+dependency, and a licensing installer stored in an ODIS directory.
+Validation with the maintainer's images is pending.
+
 ### Updates (e.g. 2026.4)
 
 ```bash
@@ -2058,6 +2075,11 @@ Use the [companion capture tools](../tools/README.md#inventor-nastran-2027-compa
 **2026-11-23 - Assistant on again in 2027.2 (migration 0013, #36):** Inventor 2027.2 has the Autodesk Assistant add-in in `ProgramData\Autodesk\Inventor 2027\Addins\Assistant\31.20.33400\` (LoadOnStartUp 1) instead of `Bin\Addins`, where `cfg_disable_addins` looked; found by @krokosik in the Nix package, seen in a fresh 2027.2 prefix from the script installer (its panel on the right in Frame Analysis). `cfg_disable_addins` (after every install and update) and migration 0013 move that `.addin` to `Addins.disabled\programdata\` with its relative path; `addins.sh` lists, enables and disables add-ins in both places. Tests: `tests/test_migrations.py` (0013 applied, nothing to do, already off, --restore, addins.sh). Checked by the maintainer on the fresh 2027.2 prefix (winum 11.22-2 test build): 0013 applied, `addins.sh list` shows the Assistant off, Inventor starts without its panel and the ribbon button no longer opens it.
 
 **2026-11-23 - Frame Analysis repaint, first trace:** the stale panes after switching to Frame Analysis (section "Inventor 2027" under Frame Analysis) traced with `+win,+msg`: Wine copies the old (0,0) area - ribbon and browser - into the right pane's container on a frame-changed `SetWindowPos`. Hypothesis and next steps there; not fixed.
+
+**2026-11-21 - Access and ODIS in AutoCAD's default install plan:**
+the planner recognizes their installer filenames even when the manifest
+uses different dependency names. The synthetic plan retains Autodesk
+Licensing and explicit package selection.
 
 **2026-11-16 - Wine's menu builder off in the prefix itself:** a plain
 `wine reg query` by hand in the fresh 2026 prefix let `wineboot` run
