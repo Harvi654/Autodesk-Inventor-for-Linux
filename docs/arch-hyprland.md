@@ -283,6 +283,19 @@ GPU ray tracing worked, but the WebView2 pages stayed broken, dialogs were
 abnormal, dimension values could not be typed and Restore Down/maximise was
 not right. The X11 driver through XWayland stays the supported path.
 
+Retested 2026-12-03 with winum-11.23-1 (KDE Plasma Wayland, RX 9060 XT,
+`Graphics=wayland` in a copy of the 2027 prefix): unchanged - the Home page
+is not drawn, dialogs are broken. For comparison we looked at
+[neutron-wine](https://github.com/Nico-LaFoucate/neutron-wine) (Wine 11.10
+with Wine-Staging and wine-tkg, LGPL-2.1-or-later), which carries 86
+patches for Wine's Wayland driver (popups, subsurfaces, drag and drop,
+focus, scaling): only 12 of them apply to vanilla Wine 11.23 (checked with
+`git apply --check` on `wine-11.23`), the rest depend on Staging, on Wine
+11.10's driver and on Neutron's other patches. Porting them is not a quick
+test; if Wayland is taken up again, the cheaper first step is to try
+Neutron's own build on a copy of the prefix to see whether its patches fix
+Inventor's Home page and dialogs at all.
+
 ### Window rules
 
 Ready-made rules: `config/hyprland-inventor.lua` (Hyprland 0.55+, Lua config)
@@ -2002,6 +2015,8 @@ Windows. Three rounds done today (old version, Network Address control,
 `EndDialog`); stopped here per the three-round rule.
 
 ## Result log
+
+**2026-12-03 - Native Wayland on winum-11.23-1: unchanged; Neutron's Wayland patches do not port quickly:** the Home page is not drawn and dialogs are broken with `Graphics=wayland`, as on 2026-11-07. Only 12 of neutron-wine's 86 Wayland-driver patches apply to vanilla Wine 11.23; the rest depend on Wine-Staging, Wine 11.10's driver and Neutron's other patches. Not pursued now ([Native Wayland summary](#native-wayland-summary-not-ready-for-inventor-2026-10-26)).
 
 **2026-12-01 - Sign-in callback check too strict, relaxed (#53, follow-up to #51):** after #51 a fresh sign-in never returned to Inventor: `logs/adskidmgr-callback.log` showed `callback refused: not an adskidmgr:// sign-in URL (243 characters)` for every attempt, on the maintainer's machine and for the reporter of #53. The check allowed only a lower-case `adskidmgr://` followed by URL characters, and real callbacks do not fit that (which part did not is unknown: the log said only the length). The URL goes to Wine as one argument, never through a shell, so the check now asks only for an `adskidmgr:` scheme in any case, no control characters and at most 8192 characters; a refusal logs the reason (the scheme, or the control characters as `od -c` codes) but never the URL; an accepted one logs at most 40 characters before `?`/`#`. Tests cover upper-case scheme, `adskidmgr:/` and `adskidmgr:` forms, brackets, braces, `|`, `^`, quotes and spaces. To confirm: sign-in on the maintainer's machine with this change.
 
