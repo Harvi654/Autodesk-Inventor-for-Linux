@@ -225,6 +225,30 @@ stricter than needed and say different things - still to be aligned.
 Wine runs through **XWayland** (the prefix pins Wine's X11 driver). Make sure
 XWayland is enabled (it is by default) and `DISPLAY` is set in your session.
 
+### Installer state, unpack cache and licensing startup
+
+A stopped install or a full disk could leave a partial JSON state or ADIX
+record. The installer writes a temporary sibling, flushes it and replaces the
+previous file in one operation. Migration state already used a rename. It now
+uses a unique temporary file, checks the write and flush before renaming, and
+serializes changes so a concurrent write keeps other keys.
+
+The unpacked-media cache still checks for a usable image (#48). It also
+checks the selected archives' names, sizes and modification times. The
+first run from a download with an old, unstamped cache unpacks it again.
+Later runs reuse the stamped image if the archives have not changed. The
+direct Python update path writes the same stamp in the cache root even
+when the image is in a nested folder.
+
+The launcher and installer now wait for the local address in the licensing
+service's `.data` file, up to 60 seconds by default. The address can change
+each time the service starts. Synthetic tests cover interrupted writes, stale
+and nested caches, and the wait for a file and endpoint that appear after
+startup. The maintainer confirmed that a real Inventor prefix has a JSON
+`.data` file with a loopback `Addr` and that the port can vary. Waiting for
+the endpoint during a real install and launch remains to be verified.
+
+
 ### HiDPI / fractional scaling
 
 On 2026-11-10, NixOS + Hyprland already had `force_zero_scaling=true`, but
@@ -2071,6 +2095,11 @@ image with this wrapper is pending.
 
 
 **2026-12-03 - Native Wayland on winum-11.23-1: unchanged; Neutron's Wayland patches do not port quickly:** the Home page is not drawn and dialogs are broken with `Graphics=wayland`, as on 2026-11-07. Only 12 of neutron-wine's 86 Wayland-driver patches apply to vanilla Wine 11.23; the rest depend on Wine-Staging, Wine 11.10's driver and Neutron's other patches. neutron-wine's own build on a prefix copy draws dialogs and takes dimension input correctly, the Home page still not; a guide for later, not pursued now ([Native Wayland summary](#native-wayland-summary-not-ready-for-inventor-2026-10-26)).
+
+**2026-12-03 - Installer robustness (#34):** atomic state writes,
+stamped unpacked-media reuse and a wait for the licensing service's own
+address. Synthetic tests exercise failure and recovery. A real install
+and launch with these changes remain to be checked.
 
 **2026-12-01 - Sign-in callback check too strict, relaxed (#53, follow-up to #51):** after #51 a fresh sign-in never returned to Inventor: `logs/adskidmgr-callback.log` showed `callback refused: not an adskidmgr:// sign-in URL (243 characters)` for every attempt, on the maintainer's machine and for the reporter of #53. The check allowed only a lower-case `adskidmgr://` followed by URL characters, and real callbacks do not fit that (which part did not is unknown: the log said only the length). The URL goes to Wine as one argument, never through a shell, so the check now asks only for an `adskidmgr:` scheme in any case, no control characters and at most 8192 characters; a refusal logs the reason (the scheme, or the control characters as `od -c` codes) but never the URL; an accepted one logs at most 40 characters before `?`/`#`. Tests cover upper-case scheme, `adskidmgr:/` and `adskidmgr:` forms, brackets, braces, `|`, `^`, quotes and spaces. To confirm: sign-in on the maintainer's machine with this change.
 

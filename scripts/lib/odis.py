@@ -58,6 +58,15 @@ SKIP_INSTALLERS = {
 LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
 
 
+def media_stamp(paths):
+    """Fingerprint the ordered inputs by filename, size and nanosecond mtime."""
+    entries = []
+    for path in paths:
+        st = os.stat(path)
+        entries.append((os.path.basename(path), st.st_size, st.st_mtime_ns))
+    return json.dumps(entries, separators=(",", ":"))
+
+
 def bundle_manifest(root):
     """Name of the Bundle manifest at the top of an image: bundleManifest.xml
     (ODIS metadata copy) or setup.xml (a downloaded update), or None."""
@@ -91,17 +100,20 @@ def find_image(path, product_depth=4, update_depth=3):
     if not os.path.isdir(path):
         return None
     base = path.rstrip(os.sep).count(os.sep)
-    found_product, found_update = [], []
+    found_inventor, found_product, found_update = [], [], []
     for d, dirs, files in os.walk(path):
         depth = d.rstrip(os.sep).count(os.sep) - base
         if depth >= product_depth:
             dirs[:] = []
         dirs.sort()
-        if os.path.basename(d) == "manifest" and "app.inventor.xml" in files:
-            found_product.append(os.path.dirname(d))
+        if os.path.basename(d) == "manifest":
+            if "app.inventor.xml" in files:
+                found_inventor.append(os.path.dirname(d))
+            elif any(f.startswith("app.") for f in files):
+                found_product.append(os.path.dirname(d))
         if depth < update_depth and ("setup.xml" in files or "bundleManifest.xml" in files):
             found_update.append(d)
-    for d in found_product + found_update:
+    for d in found_inventor + found_product + found_update:
         if image_kind(d):
             return d
     return None
