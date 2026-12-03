@@ -249,6 +249,10 @@ out DWG TrueView, which Autodesk's own installer adds with Inventor on
 Windows), `--no-electrical` (likewise for the Electrical Catalog Browser),
 `--prefix DIR`, `--help` for the rest.
 
+The default plan skips Autodesk Access and the ODIS installer, including
+their alternate package names. For a product image, `--with NAME` in
+`scripts/install-from-image.py` includes the named package.
+
 **Or with a window (new, being tested):**
 
 ```bash
