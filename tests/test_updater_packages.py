@@ -45,7 +45,7 @@ class UpdaterPackages(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_skip_canonical_names_even_without_manifests(self):
-        for name in ("Access", "ODIS"):
+        for name in ("Access", "ODIS", "ACC_Connector", "AccessConnector"):
             with self.subTest(name=name):
                 fx.write(self.image.root, "manifest/app.canonical.xml",
                          fx.app_xml("Canonical name", [(name, "missing.xml", "")]))
