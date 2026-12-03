@@ -1233,7 +1233,11 @@ are logged as OK with their reason.
 A synthetic winum 11.23-1 probe measured those three return values and
 the status `0xc0000005` without running Autodesk installers. The probe
 also checked Unicode, spaces, quotes and literal percent signs in EXE
-arguments. An installation or update from the real media remains open.
+arguments. The maintainer's phase-1 integration run completed a full
+Inventor 2027 install and a 2027.2 update of a prefix made by main.
+The update's WebView2 installer returned `0x8004090D` with WebView2
+143.0.3650.66 already installed. This specific installer result now
+reports success when the version folder holds `msedgewebview2.exe`.
 
 ## .NET Framework 4.8 in the prefix (installer step)
 

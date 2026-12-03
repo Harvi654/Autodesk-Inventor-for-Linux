@@ -717,6 +717,13 @@ class Installer:
         if rc == 1638 and s.get("display", "").startswith(".NET Windows Desktop Runtime "):
             self.log("        OK (1638): a newer .NET Desktop Runtime is already installed")
             return True
+        # The 2027.2 update returned this code with WebView2 already in the prefix.
+        if (rc == 0x8004090D and s.get("display") == "Microsoft Edge WebView2 Runtime Installer"
+                and ntpath.basename(exe).lower() == "microsoftedgewebview2runtimeinstallerx64.exe"):
+            version = self.installed_webview2_version()
+            if version is not None:
+                self.log("        OK (0x8004090D): WebView2 runtime already installed (%s)" % version)
+                return True
         q = QUIRKS.get(quirk_key(s))
         if q and rc in q[0] and glob.glob(self.unix(q[1])):
             self.log("        known Wine quirk for %s, files are installed - finishing it" % s["name"])
@@ -1124,12 +1131,18 @@ class Installer:
         return ok
 
     # --- driver -------------------------------------------------------------
+    def installed_webview2_version(self):
+        runtime = os.path.join(self.c, "Program Files (x86)", "Microsoft", "EdgeWebView",
+                               "Application", "*", "msedgewebview2.exe")
+        for path in sorted(glob.glob(runtime), reverse=True):
+            if os.path.isfile(path):
+                return os.path.basename(os.path.dirname(path))
+        return None
+
     def use_preinstalled_webview2(self, step):
         if not self.a.preinstalled_webview2 or step["name"].lower() != "webview2":
             return False
-        runtime = os.path.join(self.c, "Program Files (x86)", "Microsoft", "EdgeWebView",
-                               "Application", "*", "msedgewebview2.exe")
-        if not any(os.path.isfile(path) for path in glob.glob(runtime)):
+        if self.installed_webview2_version() is None:
             raise RuntimeError("--preinstalled-webview2 requires msedgewebview2.exe in the prefix")
         self.log("      using the preinstalled WebView2 runtime")
         return True

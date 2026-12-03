@@ -55,6 +55,41 @@ class InstallerExitCodes(unittest.TestCase):
         with patch.object(self.inst, "run_windows_installer", return_value=1638):
             self.assertFalse(self.inst.do_exe(dict(step, display="Unrelated EXE"), "other.log"))
 
+    def test_webview2_error_is_accepted_only_for_the_installed_runtime(self):
+        step = {"name": "Microsoft Edge WebView2 Runtime Installer", "type": "EXE",
+                "display": "Microsoft Edge WebView2 Runtime Installer", "actions": [],
+                "file": "x64/MicrosoftEdgeWebView2RuntimeInstallerX64.exe", "params": "/silent /install"}
+        runtime = Path(self.inst.c, "Program Files (x86)", "Microsoft", "EdgeWebView",
+                       "Application", "143.0.3650.66", "msedgewebview2.exe")
+        for label, code, package, installed, expected in (
+            ("missing runtime", 0x8004090D, step, False, False),
+            ("directory instead of executable", 0x8004090D, step, "directory", False),
+            ("installed runtime", 0x8004090D, step, True, True),
+            ("other exit code", 0x8004090E, step, True, False),
+            ("truncated exit code", 13, step, True, False),
+            ("other installer", 0x8004090D, dict(step, file="other.exe"), True, False),
+        ):
+            with self.subTest(label=label), \
+                    patch.object(self.inst, "run_windows_installer", return_value=code), \
+                    patch.object(self.inst, "log") as log:
+                if installed == "directory":
+                    runtime.mkdir(parents=True)
+                elif installed:
+                    runtime.parent.mkdir(parents=True, exist_ok=True)
+                    runtime.touch()
+                try:
+                    self.assertEqual(self.inst._install(package, "runtime.log", None, None), expected)
+                    if expected:
+                        self.assertIn("OK (0x8004090D): WebView2 runtime already installed (143.0.3650.66)",
+                                      log.call_args.args[0])
+                    else:
+                        self.assertIn("FAILED", log.call_args.args[0])
+                finally:
+                    if runtime.is_dir():
+                        runtime.rmdir()
+                    else:
+                        runtime.unlink(missing_ok=True)
+
     @unittest.skipUnless(os.environ.get("INV_TEST_WINDOWS_INSTALLERS"), "needs a real Wine runtime")
     def test_wine_captures_exit_codes_and_preserves_args(self):
         script = Path(self.inst.c, "probe.vbs")
