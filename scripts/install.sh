@@ -6,7 +6,10 @@
 #   DOWNLOAD  what Autodesk's "Browser download" gave you: the .exe file(s)
 #             (all parts, e.g. ..._db_001_002.exe ..._db_002_002.exe), or the
 #             folder they are in, or an already unpacked install image
-#   UPDATE    optional update downloads (e.g. Inventor_2026.4_Update.exe)
+#   UPDATE    optional update downloads (e.g. Inventor_2026.4_Update.exe);
+#             the updates an image made with Autodesk's Create Installer
+#             carries (WF5/Inventor_<release>_Update.exe) are installed
+#             after it on their own, as Autodesk's Setup.exe does
 #
 # Steps (each can be rerun - finished work is skipped):
 #   1. system packages (pacman / apt / dnf)                 phase0-setup.sh
@@ -30,6 +33,7 @@
 #   --skip-packages    don't install system packages (already there)
 #   --skip-wine        don't install/check Wine
 #   --no-desktop       no app-launcher entry (e.g. for a test prefix)
+#   --no-image-updates leave out the updates the image carries in WF5/
 #
 # A log of everything is written to logs/install-<date>.log.
 
@@ -40,7 +44,7 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 _ORIG_ARGS=("$@")
 PREFIX="$INV_PREFIX"
 PREFIX_GIVEN=0
-APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 ARGS=()
+APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix) PREFIX="$2"; PREFIX_GIVEN=1; shift ;;
@@ -51,7 +55,8 @@ while [ $# -gt 0 ]; do
         --skip-packages) SKIP_PKG=1 ;;
         --skip-wine) SKIP_WINE=1 ;;
         --no-desktop) NO_DESKTOP=1 ;;
-        -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --no-image-updates) NO_IMAGE_UPDATES=1 ;;
+        -h|--help) sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) die "unknown option: $1 (see --help)" ;;
         *) ARGS+=("$1") ;;
     esac
@@ -125,7 +130,7 @@ if [ -n "${INV_GUI:-}" ]; then
 fi
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media"
 
-. "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack
+. "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack, image_updates_to_add
 
 step "Checking..."
 [ "$EUID" -ne 0 ] || die "run this as your normal user, not with sudo - it asks for the password itself"
@@ -147,10 +152,17 @@ if [ "$mem_level" = ok ]; then info "$mem_text"; else warn "$mem_text"; fi
 # the downloads still to be unpacked into $CACHE (an unpacked image or a
 # download unpacked by an earlier run needs nothing there)
 media_needed() {
-    local a f name
+    local a f name img
     for a in "${ARGS[@]}"; do
         if [ -d "$a" ]; then
-            [ -n "$(find_image "$a")" ] && continue
+            img="$(find_image "$a")"
+            if [ -n "$img" ]; then
+                if [ "$NO_IMAGE_UPDATES" -eq 1 ]; then continue; fi
+                while IFS= read -r f; do
+                    [ -f "$CACHE/$(download_group "$f")/.unpacked" ] || return 0
+                done < <(image_updates "$img")
+                continue
+            fi
             while IFS= read -r f; do
                 name="$(download_group "$f")"
                 [ -f "$CACHE/$name/.unpacked" ] || return 0
@@ -229,6 +241,14 @@ for g in "${!DLGROUPS[@]}"; do
     fi
     if [ "$(kind_of "$img")" = product ]; then PRODUCT="$img"; else UPDATES+=("$img"); fi
 done
+# The updates the image carries (Create Installer, WF5/) go first: they are
+# part of the image, and an update given here is usually the newer one.
+# One given here already (the same download, or its unpacked folder) is not
+# installed twice.
+if [ -n "$PRODUCT" ] && [ "$NO_IMAGE_UPDATES" -eq 0 ]; then
+    mapfile -t IMAGE_UPDATES < <(image_updates_to_add "$PRODUCT")
+    UPDATES=("${IMAGE_UPDATES[@]}" "${UPDATES[@]}")
+fi
 if [ -z "$PRODUCT" ] && [ ${#EXES[@]} -eq 0 ] && [ ${#UPDATES[@]} -eq 0 ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
     die "no Autodesk download found in: ${ARGS[*]} (expected the ..._db_..._002.7z / .exe files - see README, step 1)"
 fi

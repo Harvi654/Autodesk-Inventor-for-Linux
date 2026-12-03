@@ -24,6 +24,36 @@ find_image() {
     return 0
 }
 
+# Updates an install image carries: Autodesk's Create Installer puts the
+# updates chosen for a deployment into WF5/ (Inventor_2027.2_Update.exe), and
+# its Setup.exe runs them after the product. Oldest first.
+image_updates() {   # IMAGE -> paths
+    find "$1/WF5" -maxdepth 1 -type f -iname 'Inventor_*_Update.exe' 2>/dev/null | sort -V
+}
+
+# The updates of IMAGE still to install, unpacked: one also given on the
+# command line (the same download in DLGROUPS, or its unpacked image in
+# UPDATES, both set by install.sh) is left out, so it is not installed twice.
+image_updates_to_add() {   # IMAGE -> unpacked update images
+    local f img u given
+    while IFS= read -r f; do
+        if [ -n "${DLGROUPS[$(download_group "$f")]+x}" ]; then continue; fi
+        img="$(unpack "$f")"
+        if [ -z "$img" ]; then
+            warn "skipped (not an Inventor update): ${f#"$1"/}"
+            continue
+        fi
+        given=0
+        for u in "${UPDATES[@]}"; do
+            if [ "$u" = "$img" ]; then given=1; fi
+        done
+        if [ "$given" -eq 1 ]; then continue; fi
+        info "update in the image: ${f#"$1"/}" >&2
+        echo "$img"
+    done < <(image_updates "$1")
+    return 0
+}
+
 download_group() {   # ..._db_001_002.exe -> ..._db
     local name
     name="$(basename "${1%.*}")"

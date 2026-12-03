@@ -191,6 +191,9 @@ The folder then looks like this (its name does not matter):
   with its update; you can delete it after the installation).
 - An already unpacked install image (a folder with `setup.xml` /
   `manifest/`) works too.
+  An image made with Autodesk's Create Installer that carries an update
+  (`WF5/Inventor_2027.2_Update.exe`) gets that update installed after
+  it, as on Windows; `--no-image-updates` leaves it out.
 - The installer reads the version from the file names, or for an unpacked
   image from its manifests: 2026 goes to `~/.wine-inventor2026`, 2027 to
   `~/.wine-inventor2027`. Both can be installed side by side; one download

@@ -146,9 +146,13 @@ mig_restore() {   # ID - put back what mig_backup saved
 mig_exec() {   # FILE FUNCTION
     (
         for _v in $(compgen -v INV_); do export "${_v?}"; done
-        export INV_PREFIX="$WINEPREFIX" INV_LOGDIR="$LOGDIR" _STEP _STEPS
+        # common.sh starts the step count at 0; the child goes on from the
+        # caller's count, so finish-install.sh's [1/13] is followed by
+        # [2/13] from the base step, not by a second [1/13].
+        export INV_PREFIX="$WINEPREFIX" INV_LOGDIR="$LOGDIR" _STEPS _INV_PARENT_STEP="${_STEP:-0}"
         exec bash -Eeuo pipefail -c '
             source "$0/common.sh"
+            _STEP="$_INV_PARENT_STEP"
             source "$0/configure.sh"
             source "$0/migrations.sh"
             source "$1"
