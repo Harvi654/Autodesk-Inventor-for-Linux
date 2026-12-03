@@ -1,0 +1,39 @@
+package	Microsoft Visual C++ 2015-2022 Redistributable (x86)	14.50.35719.0	
+package	Microsoft Visual C++ 2015-2022 Redistributable (x64)	14.50.35719.0	
+package	.NET Windows Desktop Runtime 10.0.0 (x64)	10.0.9.50000	
+package	.NET Framework Runtime 4.8	4.8.3928.0	
+package	Microsoft ASP.NET Core Runtime 10.0.0 (x64)	10.0.9.36120	
+package	Microsoft Edge WebView2 Runtime Installer	1.3.211.7	
+package	DWGTRUEVIEW	26.0.59.0	
+package	HIVE	1.4.0.10	C:\Program Files\Autodesk
+package	adp-desktop-sdk	7.0.16.0	
+package	aasdk	1.0.24.1	
+package	DeveloperToolset	3.1.0.3	
+package	AdskLicensing	17.1.0.16893	
+package	DeveloperToolset	2.1.3.4	
+package	IDSDK	1.19.2.0	
+package	CM	5.0.0.4	
+package	CMILB	5.0.0.4	
+package	CMILL	5.0.0.4	
+package	RSA_Engine	27.0.0.12640	
+package	REX_Framework	27.0.0.12639	
+package	REX_Inventor	27.0.0.12639	
+package	Geospatial Coordinate Systems	15.2.48.0	
+package	Autodesk Shared Components	2.2.0.56	
+package	RealDWG	26.0.118.0	
+package	InvCore	31.0.19200.0	
+package	InvPro	31.0.19200.0	
+package	InvPrivate	31.0.19200.0	C:\Program Files\Autodesk\Inventor 2027\
+package	InvCoreLP	31.0.19200.0	
+package	InvProLP	31.0.19200.0	
+package	InvPrivateLoc	31.0.19200.0	C:\Program Files\Autodesk\Inventor 2027\
+package	InvAnark	31.0.19200.0	
+package	InvNastran	31.0.19200.0	
+package	DCLIBRARY	31.0.19200.0	C:\ProgramData\Autodesk\Inventor 2027
+package	ACEINVADDIN	24.0.50.0	
+package	ACEINVADDINLP	24.0.50.0	
+package	ACEINVADDIN_CA	24.0.50.0	C:\Program Files\Autodesk
+skip	AGS	optional in inventor
+skip	CER	Customer Error Reporting (crash upload) - install it with --with CER
+skip	ODIS	Autodesk installer (ODIS) itself - install it with --with ODIS
+skip	ACCESS	Autodesk Access (updater app) - install it with --with ACCESS
