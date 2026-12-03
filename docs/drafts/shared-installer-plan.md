@@ -310,6 +310,21 @@ build. In steps, each time-boxed (three rounds):
    Browser-download image carried 10.0.0. The uninstall entries say
    31.0.19200 in both this and an updated prefix: Autodesk does not change
    them with an update, so the release is read from About.
+   Quiet mode (2026-12-03, winum-11.23-1): the self-extractor unpacked with
+   `7z x`, then `AdOdisDeployTool.exe -q -m <collection.xml> -p <log
+   folder>` in a throwaway prefix downloads and writes the same image
+   without a window and exits 0 - but only with a **full Windows path**
+   for `-m` (`Z:\...\collection.xml`). With the bare name
+   `collection.xml` it downloads everything (9.7 GB in `C:\Autodesk\WI`)
+   and then stops at "Copy manifest files" with "File not found:
+   NVPROSA_2027_en-US\setup_ext.xml" and exit 1: the tool cuts the
+   length of the `-m` folder plus one separator off the image's relative
+   file names, so an empty folder cuts the first letter of
+   `INVPROSA_...`. Not a Wine problem (same with a trailing backslash in
+   `DeploymentImagePath` or without, and from a path without symlinks);
+   phase 2 always passes the full path. The image keeps the base release
+   (2027.0, build 192) and the update in `WF5\`; `install.sh` installs
+   that update after the product since PR #75.
    Open: whether the
    work cache can be removed once the image is written; and whether the
    download link inside `Create_Installer_*.exe` expires (re-running it

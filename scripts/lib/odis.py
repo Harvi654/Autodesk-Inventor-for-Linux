@@ -48,8 +48,23 @@ SKIP = {
     "odis": "Autodesk installer (ODIS) itself",
 }
 
+# Product manifests can use different names for the same installer.
+SKIP_INSTALLERS = {
+    "adaccess-installer.exe": SKIP["access"],
+    "adodis-installer.exe": SKIP["odis"],
+}
+
 
 LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
+
+
+def media_stamp(paths):
+    """Fingerprint the ordered inputs by filename, size and nanosecond mtime."""
+    entries = []
+    for path in paths:
+        st = os.stat(path)
+        entries.append((os.path.basename(path), st.st_size, st.st_mtime_ns))
+    return json.dumps(entries, separators=(",", ":"))
 
 
 def bundle_manifest(root):
@@ -85,17 +100,20 @@ def find_image(path, product_depth=4, update_depth=3):
     if not os.path.isdir(path):
         return None
     base = path.rstrip(os.sep).count(os.sep)
-    found_product, found_update = [], []
+    found_inventor, found_product, found_update = [], [], []
     for d, dirs, files in os.walk(path):
         depth = d.rstrip(os.sep).count(os.sep) - base
         if depth >= product_depth:
             dirs[:] = []
         dirs.sort()
-        if os.path.basename(d) == "manifest" and "app.inventor.xml" in files:
-            found_product.append(os.path.dirname(d))
+        if os.path.basename(d) == "manifest":
+            if "app.inventor.xml" in files:
+                found_inventor.append(os.path.dirname(d))
+            elif any(f.startswith("app.") for f in files):
+                found_product.append(os.path.dirname(d))
         if depth < update_depth and ("setup.xml" in files or "bundleManifest.xml" in files):
             found_update.append(d)
-    for d in found_product + found_update:
+    for d in found_inventor + found_product + found_update:
         if image_kind(d):
             return d
     return None
@@ -511,21 +529,27 @@ def plan_bundle(img, manifest, lang="en-US", include_all=False):
         mdir = os.path.join(img.root, "manifest")
         roots = ["manifest/" + f for f in sorted(os.listdir(mdir))
                  if f.startswith("app.") and f.endswith(".xml")] if os.path.isdir(mdir) else []
-    return _plan(img, roots, lang, include_all)
+    return _plan(img, roots, lang, include_all, extra=None)
 
 
 def _plan(img, roots, lang, include_all, extra=()):
     steps, seen, skipped, missing = [], set(), [], []
-    extra = {e.lower() for e in extra}
+    allow_selection = extra is not None
+    extra = {e.lower() for e in extra or ()}
+
+    def skip_updater(name, reason):
+        if allow_selection:
+            reason += " - install it with --with %s" % name
+        skipped.append((name, reason))
 
     def visit(name, rel, install_as, chain):
         key = rel.lower()
         if key in seen:
             return
         seen.add(key)
-        # asked for by name (--with ags): installed although on the skip list
-        if not include_all and name.lower() in SKIP and name.lower() not in extra:
-            skipped.append((name, "%s - install it with --with %s" % (SKIP[name.lower()], name)))
+        skip_optional = not include_all and name.lower() not in extra
+        if skip_optional and name.lower() in SKIP:
+            skip_updater(name, SKIP[name.lower()])
             return
         # language-specific packages (x64/de-DE/...) only for the chosen language
         other = [p for p in rel.replace("\\", "/").split("/") if LOCALE.match(p) and p != lang]
@@ -537,6 +561,14 @@ def _plan(img, roots, lang, include_all, extra=()):
             missing.append((name, rel, " <- ".join(chain)))
             return
         root = ET.parse(mpath).getroot()
+        if skip_optional:
+            install = root.find("m:Configuration/m:InstallFile", NS)
+            if install is not None:
+                filename = os.path.basename(install.get("file", "").replace("\\", "/")).lower()
+                reason = SKIP_INSTALLERS.get(filename)
+                if reason:
+                    skip_updater(name, reason)
+                    return
         for dep in root.findall("m:Dependencies/m:Package", NS):
             visit(dep.get("name", "?"), dep.get("path"), dep.get("installAs", ""), chain + [name])
         s = _step(root, name, install_as, rel, img, lang)

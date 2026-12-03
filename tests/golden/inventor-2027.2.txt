@@ -1,0 +1,44 @@
+package	adp-desktop-sdk	7.0.4.0	
+package	AASdk	1.0.24.1	
+package	InvCore	31.20.33400.0	
+package	InvPro	31.20.33400.0	
+package	InvMCP	31.20.33400.0	
+package	InvCoreLP	31.20.31500.0	
+package	InvProLP	31.20.31500.0	
+package	InvAnark	31.20.33400.0	
+package	InvNastran	31.20.33400.0	
+package	Microsoft Visual C++ 2015-2022 Redistributable (x86)	14.50.35719.0	
+package	Microsoft Visual C++ 2015-2022 Redistributable (x64)	14.50.35719.0	
+package	.NET Windows Desktop Runtime 10.0.0 (x64)	10.0.0.50000	
+package	.NET Framework Runtime 4.8	4.8.3928.0	
+package	Microsoft ASP.NET Core Runtime 10.0.0 (x64)	10.0.0.35423	
+package	Microsoft Edge WebView2 Runtime Installer	1.3.165.21	
+package	DWGTRUEVIEW	26.0.60.0	
+package	Hive	1.4.1.2	C:\Program Files\Autodesk
+package	ASC	2.2.0.56	
+package	ACEINVADDIN	24.0.71.0	
+skip	InvCoreLP	language cs-CZ
+skip	InvProLP	language cs-CZ
+skip	InvCoreLP	language de-DE
+skip	InvProLP	language de-DE
+skip	InvCoreLP	language es-ES
+skip	InvProLP	language es-ES
+skip	InvCoreLP	language fr-FR
+skip	InvProLP	language fr-FR
+skip	InvCoreLP	language it-IT
+skip	InvProLP	language it-IT
+skip	InvCoreLP	language ja-JP
+skip	InvProLP	language ja-JP
+skip	InvCoreLP	language ko-KR
+skip	InvProLP	language ko-KR
+skip	InvCoreLP	language pl-PL
+skip	InvProLP	language pl-PL
+skip	InvCoreLP	language pt-BR
+skip	InvProLP	language pt-BR
+skip	InvCoreLP	language ru-RU
+skip	InvProLP	language ru-RU
+skip	InvCoreLP	language zh-CN
+skip	InvProLP	language zh-CN
+skip	InvCoreLP	language zh-TW
+skip	InvProLP	language zh-TW
+skip	AGS	optional in setup

@@ -29,6 +29,8 @@ failure you can fix things and simply rerun - it continues where it stopped.
 Logs: logs/odis-install-<time>/
 """
 import argparse
+from contextlib import contextmanager
+import fcntl
 import glob
 import hashlib
 import json
@@ -46,14 +48,27 @@ import urllib.parse
 import zipfile
 
 
-def cmd_arg(a):
-    """One msiexec argument for a batch file line: a property value with a
-    space as NAME="value" (as ODIS passes it), another argument with a space
-    in quotes; % doubled for cmd."""
-    if (" " in a or "\t" in a) and '"' not in a:
-        k, eq, v = a.partition("=")
-        a = '%s="%s"' % (k, v) if eq and re.match(r"^[A-Za-z_][A-Za-z0-9_.]*$", k) else '"%s"' % a
-    return a.replace("%", "%%")
+def cmd_arg(arg, msi=False):
+    """Quote one argument for cmd, retaining msiexec's NAME="value" form."""
+    key, eq, value = arg.partition("=")
+    if msi and eq and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", key) and any(c in value for c in " \t"):
+        # msiexec treats a final backslash as part of the value. Preserve
+        # the property syntax that the ODIS MSI command line uses.
+        quoted = '%s="%s"' % (key, value) if '"' not in value else arg
+    elif msi and '"' in arg:
+        # Windows Installer accepts nested quotes in some properties.
+        quoted = arg
+    else:
+        quoted = subprocess.list2cmdline([arg])
+    result = []
+    in_quotes = False
+    for char in quoted:
+        if char == '"':
+            in_quotes = not in_quotes
+        if not in_quotes and char in "^&|<>()":
+            result.append("^")
+        result.append(char)
+    return "".join(result)
 
 
 def win_split(cmdline):
@@ -81,12 +96,30 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 # Run from the project (scripts/), not as a copy: odis.py and regf.py are in
 # scripts/lib next to it - and a folder named "odis" in an Autodesk image must
 # not be imported instead.
-if not all(os.path.isfile(os.path.join(HERE, "lib", m)) for m in ("odis.py", "regf.py")):
+if not all(os.path.isfile(os.path.join(HERE, "lib", m)) for m in ("odis.py", "regf.py", "licensing.py")):
     sys.exit("install-from-image.py needs the scripts/lib folder of this project next to it - run it "
              "from the project (bash scripts/install.sh DOWNLOAD does), not as a copy")
 sys.path.insert(0, os.path.join(HERE, "lib"))
+import licensing  # noqa: E402
 import odis  # noqa: E402
 import regf  # noqa: E402
+
+
+@contextmanager
+def atomic_text(path):
+    """Write and flush a temporary sibling before replacing the destination."""
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=os.path.basename(path) + ".tmp-",
+                                     dir=os.path.dirname(path), delete=False) as out:
+        tmp = out.name
+        try:
+            yield out
+            out.flush()
+            os.fsync(out.fileno())
+            out.close()
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
 PROJECT = os.path.dirname(HERE)
 USER = os.environ.get("USER") or "user"
@@ -118,7 +151,7 @@ QUIRKS = {
     # error 1053 -> the installer gives up with 69009748 (84 to the shell)
     # and skips its last steps: version.ini (Inventor.msi's licMarkInstall
     # action needs it) and the Current / CurrentSDK links.
-    "adsklicensing": ((84,), r"C:\Program Files (x86)\Common Files\Autodesk Shared"
+    "adsklicensing": ((69009748,), r"C:\Program Files (x86)\Common Files\Autodesk Shared"
                              r"\AdskLicensing\*\AdskLicensingService\AdskLicensingService.exe",
                       "finish_licensing"),
 }
@@ -128,7 +161,7 @@ def quirk_key(s):
     """The QUIRKS key of a step: its package name, except that Autodesk's
     licensing service is known by its installer: Inventor's manifest names
     the package "AdskLicensing", AutoCAD 2027's names it differently
-    (x86/Licensing/pkg.licensing.xml), and the same exit-84 quirk applies."""
+    (x86/Licensing/pkg.licensing.xml), and the same installer exit-code quirk applies."""
     if os.path.basename(s.get("file", "")).lower() == "adsklicensing-installer.exe":
         return "adsklicensing"
     return s["name"].lower()
@@ -137,16 +170,16 @@ def quirk_key(s):
 # 600s also covers a slow first .NET start.
 ACTION_TIMEOUT = 600
 
-# A Windows exit code reaches Linux only as its low byte: msiexec's 1603
-# shows up as 67. The usual Windows Installer codes:
+# Installer exit codes retained by the Windows wrapper.
 MSI_RC = {
-    67: " (= 1603, fatal error during installation - see the .msi/.msp log)",
-    69: " (= 1605, product not installed)",
-    82: " (= 1618, another installation is in progress)",
-    99: " (= 1635, patch package could not be opened)",
-    100: " (= 1636, patch package could not be opened)",
-    106: " (= 1642, patch does not apply to the installed product)",
+    1603: " (fatal error during installation - see the .msi/.msp log)",
+    1605: " (product not installed)",
+    1618: " (another installation is in progress)",
+    1635: " (patch package could not be opened)",
+    1636: " (patch package could not be opened)",
+    1642: " (patch does not apply to the installed product)",
 }
+REBOOT_CODES = {1641: "restart initiated", 3010: "restart required"}
 
 ODIS_MSI_PROPERTIES = (("MSIFASTINSTALL", "7"), ("REBOOT", "ReallySuppress"), ("ARPSYSTEMCOMPONENT", "1"))
 
@@ -379,7 +412,7 @@ class Installer:
         with open(os.path.join(self.logdir, "install.log"), "a") as f:
             f.write(msg + "\n")
 
-    def run(self, argv, logname, timeout=None, show=None):
+    def run(self, argv, logname, timeout=None, show=None, env=None, windows_status=None):
         """show: the command as logged, when argv only carries it (an
         msiexec line run through a batch file)"""
         self.log("      $ " + (show or " ".join(shlex.quote(x) for x in argv)))
@@ -387,7 +420,7 @@ class Installer:
             return 0
         with open(os.path.join(self.logdir, logname), "ab") as out:
             t0 = time.time()
-            proc = subprocess.Popen(argv, env=self.env, stdout=out, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen(argv, env=env if env is not None else self.env, stdout=out, stderr=subprocess.STDOUT)
             try:
                 rc = proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
@@ -399,6 +432,19 @@ class Installer:
                                     env=self.env, stdout=out, stderr=subprocess.STDOUT)
                 proc.kill()
                 proc.wait()
+                rc = -1
+        if windows_status is not None and rc >= 0:
+            try:
+                with open(windows_status, encoding="ascii") as status:
+                    raw = status.read(32).strip()
+                if not re.fullmatch(r"-?[0-9]{1,10}", raw):
+                    raise ValueError
+                full = int(raw)
+                if not -(1 << 31) <= full < (1 << 32) or (full & 0xFF) != rc:
+                    raise ValueError
+                rc = full & 0xFFFFFFFF
+            except (OSError, ValueError):
+                self.log("        missing or invalid Windows exit code (Linux status %d)" % rc)
                 rc = -1
         hint = MSI_RC.get(rc, "") if argv[1:2] == ["msiexec"] or (show or "").startswith("wine msiexec") else ""
         self.log("        exit code %d%s after %.1fs" % (rc, hint, time.time() - t0))
@@ -432,10 +478,12 @@ class Installer:
     def mark_done(self, key):
         if self.a.dry_run:
             return
-        st = self.state()
-        st[key] = time.strftime("%Y-%m-%d %H:%M:%S")
-        with open(self.state_file, "w") as f:
-            json.dump(st, f, indent=1)
+        with open(self.state_file + ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            st = self.state()
+            st[key] = time.strftime("%Y-%m-%d %H:%M:%S")
+            with atomic_text(self.state_file) as out:
+                json.dump(st, out, indent=1)
 
     # --- variables of the image -------------------------------------------
     # ODIS fills in more variables than the folders above: the image's
@@ -579,35 +627,45 @@ class Installer:
                          "its own default folder" % (", ".join("%%%s%%" % v for v in unknown), raw))
             else:
                 argv.append("INSTALLDIR=" + loc)
-        rc = self.run_msiexec(argv, logname)
-        return rc in (0, 1641, 3010)  # 3010/1641 = success, reboot wanted
+        rc = self.run_windows_installer(argv, logname, msi=True)
+        return self.installer_succeeded(rc)
 
-    # msiexec takes a property value with a space only as NAME="value" -
-    # on Windows and under Wine alike (measured 2026-11-16,
-    # docs/wine-repro/msiexec-property-spaces). A property passed as one
-    # argument ("INSTALLDIR=C:\Program Files\...") is quoted as a whole by
-    # the usual argv convention, and msiexec rejects it with 1639 (exit
-    # code 103) on both. ODIS builds INSTALLDIR="C:\Program Files\...\";
-    # a Linux program cannot pass that form through `wine msiexec`, since
-    # Wine builds the command line from the arguments. Such a command line
-    # therefore goes into a batch file, which cmd hands to msiexec
-    # unchanged; cmd waits for it and returns its exit code. Everything
-    # else runs as before.
-    def run_msiexec(self, argv, logname):
-        if not any(" " in a or "\t" in a for a in argv[2:]):
-            return self.run(argv, logname)
-        line = "msiexec " + " ".join(cmd_arg(a) for a in argv[2:])
+    def installer_succeeded(self, rc):
+        if rc in REBOOT_CODES:
+            self.log("        OK (%d): %s" % (rc, REBOOT_CODES[rc]))
+        return rc == 0 or rc in REBOOT_CODES
+
+    def run_windows_installer(self, argv, logname, *, msi=False):
+        """Run an installer from a batch file so cmd waits for it and
+        records all 32 bits of ERRORLEVEL before returning to Linux."""
         show = " ".join(shlex.quote(x) for x in argv)
-        if not line.isascii():
-            self.log("      WARN non-ASCII characters - msiexec run directly, values with spaces may fail")
+        if self.a.dry_run:
             return self.run(argv, logname)
-        bat = r"C:\odis-logs\%s.msi.cmd" % os.path.splitext(logname)[0]
-        self.log("      (a value with a space: through %s - %s)" % (bat, line.replace("%%", "%")))
-        if not self.a.dry_run:
-            os.makedirs(os.path.join(self.c, "odis-logs"), exist_ok=True)
-            with open(self.unix(bat), "w", encoding="ascii", newline="\r\n") as f:
-                f.write("@echo off\n%s\nexit /b %%errorlevel%%\n" % line)
-        return self.run(["wine", "cmd", "/c", bat], logname, show=show)
+        if any("\n" in arg or "\r" in arg for arg in argv[1:]):
+            raise ValueError("newline in Windows installer command")
+        # Use the Unicode environment for the command line. cmd expands the
+        # variable once, so literal percent signs in arguments stay literal.
+        # msiexec's NAME="value" form also survives the batch file unchanged.
+        command = " ".join(cmd_arg(arg, msi) for arg in argv[1:])
+        env = dict(self.env, INV_ODIS_INSTALLER_COMMAND=command)
+        logs = os.path.join(self.c, "odis-logs")
+        os.makedirs(logs, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="run-", dir=logs) as folder:
+            win = r"C:\odis-logs" + "\\" + os.path.basename(folder)
+            batch = os.path.join(folder, "install.cmd")
+            status = os.path.join(folder, "status.txt")
+            with open(batch, "w", encoding="ascii", newline="\r\n") as out:
+                out.write(
+                    '@echo off\n'
+                    'setlocal DisableDelayedExpansion\n'
+                    'set "ERRORLEVEL="\n'
+                    '%INV_ODIS_INSTALLER_COMMAND%\n'
+                    'set "INV_ODIS_INSTALLER_RC=%ERRORLEVEL%"\n'
+                    '> "' + win + '\\status.txt" echo %INV_ODIS_INSTALLER_RC%\n'
+                    'exit /b %INV_ODIS_INSTALLER_RC%\n'
+                )
+            return self.run(["wine", "cmd", "/d", "/c", win + r"\install.cmd"], logname,
+                            show=show, env=env, windows_status=status)
 
     def warn_unknown_params(self, s, params):
         """A package's install parameters cannot be left out; say which
@@ -637,9 +695,10 @@ class Installer:
         # every component stays "no change", nearly all files are skipped
         # and the old DLLs remain next to the new Inventor.exe (it then dies
         # at start with 0xc06d007f, a missing delay-load import).
-        rc = self.run(["wine", "msiexec", "/p", patch, "/qn", "/norestart", "/l*v", winlog,
-                       "REINSTALL=ALL", "REINSTALLMODE=omus", "ADSK_ODIS_SETUP=1"], logname)
-        return rc in (0, 1641, 3010)
+        rc = self.run_windows_installer(
+            ["wine", "msiexec", "/p", patch, "/qn", "/norestart", "/l*v", winlog,
+             "REINSTALL=ALL", "REINSTALLMODE=omus", "ADSK_ODIS_SETUP=1"], logname, msi=True)
+        return self.installer_succeeded(rc)
 
     def do_exe(self, s, logname, media=None):
         exe = (media + "\\" + s["file"].replace("/", "\\")) if media else self.media(s["file"])
@@ -647,7 +706,7 @@ class Installer:
         params = self.expand(s["params"], extra, s)
         self.warn_unknown_params(s, params)
         argv = ["wine", exe] + win_split(params)
-        rc = self.run(argv, logname)
+        rc = self.run_windows_installer(argv, logname)
         if rc == 250 and quirk_key(s) == "adsklicensing":
             # Some filesystems cannot represent the installer's NTFS junction.
             # Repair only this diagnosed failure, then rerun the vendor installer
@@ -664,8 +723,8 @@ class Installer:
                 self.log("        licensing junction failed; repairing links and retrying once")
                 if not self.finish_licensing():
                     return False
-                rc = self.run(argv, "retry-" + logname)
-                if rc == 63:
+                rc = self.run_windows_installer(argv, "retry-" + logname)
+                if rc == 69009471:
                     with open(installer_log, encoding="utf-8", errors="replace") as f:
                         details = f.read()
                     if ("Error code=LIC-INST-ERROR-69009471." in details and
@@ -673,8 +732,20 @@ class Installer:
                             "(error code 1053)" in details):
                         self.log("        licensing registered; Wine cannot report the service as running")
                         return self.finish_licensing()
-        if rc in (0, 1641, 3010):
+        if self.installer_succeeded(rc):
             return True
+        # Inventor 2027.2's 10.0.0 runtime declines to downgrade 10.0.9.
+        # An unrelated package reporting 1638 still needs investigation.
+        if rc == 1638 and s.get("display", "").startswith(".NET Windows Desktop Runtime "):
+            self.log("        OK (1638): a newer .NET Desktop Runtime is already installed")
+            return True
+        # The 2027.2 update returned this code with WebView2 already in the prefix.
+        if (rc == 0x8004090D and s.get("display") == "Microsoft Edge WebView2 Runtime Installer"
+                and ntpath.basename(exe).lower() == "microsoftedgewebview2runtimeinstallerx64.exe"):
+            version = self.installed_webview2_version()
+            if version is not None:
+                self.log("        OK (0x8004090D): WebView2 runtime already installed (%s)" % version)
+                return True
         q = QUIRKS.get(quirk_key(s))
         if q and rc in q[0] and glob.glob(self.unix(q[1])):
             self.log("        known Wine quirk for %s, files are installed - finishing it" % s["name"])
@@ -886,7 +957,7 @@ class Installer:
         if self.a.dry_run:
             return
         os.makedirs(self.adix_record_dir(), exist_ok=True)
-        with open(self.adix_record_path(identity), "w") as f:
+        with atomic_text(self.adix_record_path(identity)) as f:
             json.dump({"identity": identity, "name": s["name"], "package": s.get("display") or s["name"],
                        "version": s.get("version", ""), "files": sorted(set(files), key=str.lower)}, f, indent=0)
 
@@ -1082,12 +1153,18 @@ class Installer:
         return ok
 
     # --- driver -------------------------------------------------------------
+    def installed_webview2_version(self):
+        runtime = os.path.join(self.c, "Program Files (x86)", "Microsoft", "EdgeWebView",
+                               "Application", "*", "msedgewebview2.exe")
+        for path in sorted(glob.glob(runtime), reverse=True):
+            if os.path.isfile(path):
+                return os.path.basename(os.path.dirname(path))
+        return None
+
     def use_preinstalled_webview2(self, step):
         if not self.a.preinstalled_webview2 or step["name"].lower() != "webview2":
             return False
-        runtime = os.path.join(self.c, "Program Files (x86)", "Microsoft", "EdgeWebView",
-                               "Application", "*", "msedgewebview2.exe")
-        if not any(os.path.isfile(path) for path in glob.glob(runtime)):
+        if self.installed_webview2_version() is None:
             raise RuntimeError("--preinstalled-webview2 requires msedgewebview2.exe in the prefix")
         self.log("      using the preinstalled WebView2 runtime")
         return True
@@ -1486,7 +1563,7 @@ class Installer:
         overrides = self.env.get("WINEDLLOVERRIDES", "")
         self.env["WINEDLLOVERRIDES"] = (overrides + ";" if overrides else "") + "fusion=b"
         try:
-            rc = self.run(argv, logname)
+            rc = self.run_windows_installer(argv, logname)
         finally:
             if overrides:
                 self.env["WINEDLLOVERRIDES"] = overrides
@@ -1566,7 +1643,7 @@ class Installer:
             return False
         rc, finished = self.run_framework_installer(
             ["wine", self.media(s["file"])] + win_split(self.expand(s["params"], step=s)), "win7", "dotnet48.log")
-        if rc not in (0, 1641, 3010) and rc not in s.get("successCodes", []):
+        if not self.installer_succeeded(rc) and rc not in s.get("successCodes", []):
             self.log("     installer exit code %d (not one of its success codes) - checking the files anyway" % rc)
         result = self.dotnet48_setup_result(t0)
         self.log("      setup log: %s" % (result or "no Final Result"))
@@ -1751,9 +1828,14 @@ class Installer:
             return
         win = "C:\\" + os.path.relpath(sorted(exe)[-1], self.c).replace("/", "\\")
         self.log("      starting the licensing service as a process (%s)" % win)
-        out = open(os.path.join(self.logdir, "licensing-service.log"), "ab")
-        self._lic_proc = subprocess.Popen(["wine", win], env=self.env, stdout=out, stderr=subprocess.STDOUT)
-        time.sleep(8)   # it answers on 127.0.0.1:44511 within a few seconds
+        with open(os.path.join(self.logdir, "licensing-service.log"), "ab") as out:
+            self._lic_proc = subprocess.Popen(["wine", win], env=self.env, stdout=out, stderr=subprocess.STDOUT)
+        elapsed = licensing.wait_for_service(self.prefix, lambda: self._lic_proc.poll() is None,
+                                             licensing.wait_timeout())
+        if elapsed is None:
+            self.log("      WARN licensing service not answering - going on")
+        else:
+            self.log("      licensing service answering after %.1fs" % elapsed)
 
     def stop_licensing_service(self):
         if self._lic_proc is None:
@@ -1773,25 +1855,42 @@ def unpack_exe(exe, dry_run=False):
     dest = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
                         "inventor-on-linux", "media", name)
     marker = os.path.join(dest, ".unpacked")
-    if os.path.isfile(marker):
-        return dest
-    sevenzip = shutil.which("7zz") or shutil.which("7z") or shutil.which("7za")
-    if not sevenzip:
-        sys.exit("7z not found - install the 7zip (Arch) / p7zip-full (Debian) package")
-    print("unpacking %s -> %s" % (exe, dest), flush=True)
+
+    def cached_image(stamp):
+        try:
+            with open(marker, encoding="utf-8") as f:
+                if f.readline().rstrip("\n") == stamp:
+                    return odis.find_image(dest)
+        except (OSError, UnicodeError):
+            pass
+        return None
+
     if dry_run:
-        return dest
-    os.makedirs(dest, exist_ok=True)
-    if subprocess.call([sevenzip, "x", "-y", "-o" + dest, exe], stdout=subprocess.DEVNULL) != 0:
-        sys.exit("could not unpack %s with 7z" % exe)
-    # some packages put the image one folder deeper
-    if odis.image_kind(dest) is None:
-        subs = [os.path.join(dest, d) for d in os.listdir(dest) if os.path.isdir(os.path.join(dest, d))]
-        hits = [d for d in subs if odis.image_kind(d)]
-        if len(hits) == 1:
-            dest = hits[0]
-    open(os.path.join(dest, ".unpacked"), "w").close()
-    return dest
+        return cached_image(odis.media_stamp([exe])) or dest
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stamp = odis.media_stamp([exe])
+        image = cached_image(stamp)
+        if image:
+            return image
+        sevenzip = shutil.which("7zz") or shutil.which("7z") or shutil.which("7za")
+        if not sevenzip:
+            sys.exit("7z not found - install the 7zip (Arch) / p7zip-full (Debian) package")
+        print("unpacking %s -> %s" % (exe, dest), flush=True)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        os.makedirs(dest)
+        if subprocess.call([sevenzip, "x", "-y", "-o" + dest, exe], stdout=subprocess.DEVNULL) != 0:
+            sys.exit("could not unpack %s with 7z" % exe)
+        image = odis.find_image(dest)
+        if not image:
+            sys.exit("no Autodesk install image in the unpacked download")
+        if odis.media_stamp([exe]) != stamp:
+            sys.exit("download changed while unpacking - try again")
+        with atomic_text(marker) as out:
+            out.write(stamp + "\n")
+        return image
 
 
 def main():
@@ -1858,7 +1957,7 @@ def main():
     Installer(a).main()
     # remembered for the updates, which may carry every language
     if odis.image_kind(a.image) == "product" and not a.dry_run and os.path.isdir(prefix):
-        with open(lang_file, "w") as f:
+        with atomic_text(lang_file) as f:
             f.write(a.lang + "\n")
 
 

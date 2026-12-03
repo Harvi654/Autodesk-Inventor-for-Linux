@@ -175,6 +175,7 @@ class Migrations(unittest.TestCase):
         out = self.migrate(p, year=2026)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         st = self.state(p)
+        self.assertEqual(st["schema"], "1")
         self.assertIn("adopted", st["done.0001-base-setup"])
         for step in ("0002-winum-runtime", "0003-x11-driver-inventor"):
             self.assertIn("applied", st["done." + step], out.stdout)

@@ -86,6 +86,23 @@ What had to be worked around (all handled by the scripts):
 | Login never returns to Inventor | `adskidmgr://` callback went to the default prefix | `launch-inventor.sh` records the running prefix for the callback |
 | "Failed to initialize a component for accessing AutoCAD files. Error 82" | no `RealDWGSettings.xml` in the profile | `finish-install.sh` writes it |
 
+### Autodesk Access and ODIS in the install plan
+
+Autodesk Access offers product updates. ODIS is Autodesk's installation
+engine. The project reads the ODIS image manifests and runs the selected
+packages directly. The AutoCAD 2027 manifest used different dependency
+names from Inventor's, so both packages made it into the plan. The
+planner now also recognizes `AdAccess-installer.exe` and
+`AdODIS-installer.exe` by their exact filenames. The filter applies to
+product images and update bundles. `--with` retains the explicit package
+selection for product images.
+
+To check an image, run `python3 scripts/odis-plan.py IMAGE --app acad.en-US`
+for AutoCAD or omit `--app` for Inventor. The plan shows skipped packages
+and the reason. The synthetic test covers the alternate names, a nested
+dependency, and a licensing installer stored in an ODIS directory.
+Validation with the maintainer's images is pending.
+
 ### Updates (e.g. 2026.4)
 
 ```bash
@@ -207,6 +224,30 @@ stricter than needed and say different things - still to be aligned.
 
 Wine runs through **XWayland** (the prefix pins Wine's X11 driver). Make sure
 XWayland is enabled (it is by default) and `DISPLAY` is set in your session.
+
+### Installer state, unpack cache and licensing startup
+
+A stopped install or a full disk could leave a partial JSON state or ADIX
+record. The installer writes a temporary sibling, flushes it and replaces the
+previous file in one operation. Migration state already used a rename. It now
+uses a unique temporary file, checks the write and flush before renaming, and
+serializes changes so a concurrent write keeps other keys.
+
+The unpacked-media cache still checks for a usable image (#48). It also
+checks the selected archives' names, sizes and modification times. The
+first run from a download with an old, unstamped cache unpacks it again.
+Later runs reuse the stamped image if the archives have not changed. The
+direct Python update path writes the same stamp in the cache root even
+when the image is in a nested folder.
+
+The launcher and installer now wait for the local address in the licensing
+service's `.data` file, up to 60 seconds by default. The address can change
+each time the service starts. Synthetic tests cover interrupted writes, stale
+and nested caches, and the wait for a file and endpoint that appear after
+startup. The maintainer confirmed that a real Inventor prefix has a JSON
+`.data` file with a loopback `Addr` and that the port can vary. Waiting for
+the endpoint during a real install and launch remains to be verified.
+
 
 ### HiDPI / fractional scaling
 
@@ -1220,6 +1261,25 @@ prefix") turns the two add-ins on. Open: L4 with winum-11.20-1 and a prefix
 from the clean installation, and tests by others.
 Measurements: [wine-repro/oleaut32-typelib-cache](wine-repro/oleaut32-typelib-cache/README.md).
 
+## Full exit codes from Windows installers
+
+The Inventor 2027.2 update's .NET Desktop Runtime 10.0.0 reported an
+error after the product image installed 10.0.9. Its setup log recorded a
+skipped downgrade (1638), while Linux exposed only 102 and the installer
+printed FAILED. The MSI, MSP and EXE package runners now use a Wine batch
+file that records the full Windows exit code before returning to Linux.
+The .NET Desktop Runtime downgrade and the reboot results 1641 and 3010
+are logged as OK with their reason.
+
+A synthetic winum 11.23-1 probe measured those three return values and
+the status `0xc0000005` without running Autodesk installers. The probe
+also checked Unicode, spaces, quotes and literal percent signs in EXE
+arguments. The maintainer's phase-1 integration run completed a full
+Inventor 2027 install and a 2027.2 update of a prefix made by main.
+The update's WebView2 installer returned `0x8004090D` with WebView2
+143.0.3650.66 already installed. This specific installer result now
+reports success when the version folder holds `msedgewebview2.exe`.
+
 ## .NET Framework 4.8 in the prefix (installer step)
 
 **Why:** Inventor's .NET Framework programs ran on wine-mono and crashed
@@ -2027,7 +2087,19 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-03 - Full Windows installer exit codes:** the 2027.2 update's
+.NET Desktop Runtime downgrade (1638) used to show as a failure (102).
+The Wine wrapper now records the full code. A synthetic winum run
+verified the status capture and argument handling. Checking the real
+image with this wrapper is pending.
+
+
 **2026-12-03 - Native Wayland on winum-11.23-1: unchanged; Neutron's Wayland patches do not port quickly:** the Home page is not drawn and dialogs are broken with `Graphics=wayland`, as on 2026-11-07. Only 12 of neutron-wine's 86 Wayland-driver patches apply to vanilla Wine 11.23; the rest depend on Wine-Staging, Wine 11.10's driver and Neutron's other patches. neutron-wine's own build on a prefix copy draws dialogs and takes dimension input correctly, the Home page still not; a guide for later, not pursued now ([Native Wayland summary](#native-wayland-summary-not-ready-for-inventor-2026-10-26)).
+
+**2026-12-03 - Installer robustness (#34):** atomic state writes,
+stamped unpacked-media reuse and a wait for the licensing service's own
+address. Synthetic tests exercise failure and recovery. A real install
+and launch with these changes remain to be checked.
 
 **2026-12-01 - Sign-in callback check too strict, relaxed (#53, follow-up to #51):** after #51 a fresh sign-in never returned to Inventor: `logs/adskidmgr-callback.log` showed `callback refused: not an adskidmgr:// sign-in URL (243 characters)` for every attempt, on the maintainer's machine and for the reporter of #53. The check allowed only a lower-case `adskidmgr://` followed by URL characters, and real callbacks do not fit that (which part did not is unknown: the log said only the length). The URL goes to Wine as one argument, never through a shell, so the check now asks only for an `adskidmgr:` scheme in any case, no control characters and at most 8192 characters; a refusal logs the reason (the scheme, or the control characters as `od -c` codes) but never the URL; an accepted one logs at most 40 characters before `?`/`#`. Tests cover upper-case scheme, `adskidmgr:/` and `adskidmgr:` forms, brackets, braces, `|`, `^`, quotes and spaces. To confirm: sign-in on the maintainer's machine with this change.
 
@@ -2058,6 +2130,11 @@ Use the [companion capture tools](../tools/README.md#inventor-nastran-2027-compa
 **2026-11-23 - Assistant on again in 2027.2 (migration 0013, #36):** Inventor 2027.2 has the Autodesk Assistant add-in in `ProgramData\Autodesk\Inventor 2027\Addins\Assistant\31.20.33400\` (LoadOnStartUp 1) instead of `Bin\Addins`, where `cfg_disable_addins` looked; found by @krokosik in the Nix package, seen in a fresh 2027.2 prefix from the script installer (its panel on the right in Frame Analysis). `cfg_disable_addins` (after every install and update) and migration 0013 move that `.addin` to `Addins.disabled\programdata\` with its relative path; `addins.sh` lists, enables and disables add-ins in both places. Tests: `tests/test_migrations.py` (0013 applied, nothing to do, already off, --restore, addins.sh). Checked by the maintainer on the fresh 2027.2 prefix (winum 11.22-2 test build): 0013 applied, `addins.sh list` shows the Assistant off, Inventor starts without its panel and the ribbon button no longer opens it.
 
 **2026-11-23 - Frame Analysis repaint, first trace:** the stale panes after switching to Frame Analysis (section "Inventor 2027" under Frame Analysis) traced with `+win,+msg`: Wine copies the old (0,0) area - ribbon and browser - into the right pane's container on a frame-changed `SetWindowPos`. Hypothesis and next steps there; not fixed.
+
+**2026-11-21 - Access and ODIS in AutoCAD's default install plan:**
+the planner recognizes their installer filenames even when the manifest
+uses different dependency names. The synthetic plan retains Autodesk
+Licensing and explicit package selection.
 
 **2026-11-16 - Wine's menu builder off in the prefix itself:** a plain
 `wine reg query` by hand in the fresh 2026 prefix let `wineboot` run
