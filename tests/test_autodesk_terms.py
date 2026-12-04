@@ -1,7 +1,10 @@
 """Autodesk's terms before installing (scripts/lib/autodesk-terms.sh, install.sh, the GUI)."""
 
+import fcntl
 import os
 import pty
+import select
+import termios
 import re
 import subprocess
 import tempfile
@@ -83,6 +86,40 @@ class TermsGate(unittest.TestCase):
         r = gate(self.prefix, "0")   # no terminal, no option: the record is enough
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("accepted for this prefix", r.stdout)
+
+
+    def test_question_reaches_the_terminal_when_output_is_piped(self):
+        # install.sh's output runs through tee (and the user's grep): the
+        # question must show on the terminal itself, not only in the pipe.
+        master, slave = pty.openpty()
+
+        def own_terminal():
+            os.setsid()
+            fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+
+        script = STUBS + '. "$1"; autodesk_terms_gate "$2" "$3"'
+        env = {k: v for k, v in os.environ.items() if k != "INV_NONINTERACTIVE"}
+        try:
+            proc = subprocess.Popen(["bash", "-c", script, "bash", LIB, self.prefix, "0"], env=env,
+                                    stdin=slave, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, preexec_fn=own_terminal)
+            seen = b""
+            while b"press Enter" not in seen:
+                ready, _, _ = select.select([master], [], [], 20)
+                self.assertTrue(ready, "no question on the terminal: %r" % seen)
+                seen += os.read(master, 4096)
+            os.write(master, b"yes\n")
+            out, errout = proc.communicate(timeout=20)
+        finally:
+            os.close(master)
+            os.close(slave)
+        self.assertEqual(proc.returncode, 0, errout)
+        text = seen.decode()
+        self.assertIn("terms-of-use/en/general-terms", text)
+        self.assertIn("Do you agree to these terms?", text)
+        self.assertIn("Type yes and press Enter", text)
+        self.assertNotIn("press Enter", out)
+        self.assertIn("accepted - recorded", out)
 
 
 class Wiring(unittest.TestCase):
