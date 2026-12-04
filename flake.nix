@@ -350,6 +350,7 @@
             }
             ''
               export PYTHONPYCACHEPREFIX="$TMPDIR/pycache"
+              cp ${./get.sh} get.sh
               cp -R ${./tests} tests
               cp -R ${./scripts} scripts
               cp -R ${./tools} tools
