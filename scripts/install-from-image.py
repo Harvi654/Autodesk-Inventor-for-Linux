@@ -456,6 +456,13 @@ class Installer:
         if self.a.dry_run:
             return
         if not os.path.isdir(self.c):
+            # Marked as this installer's before Wine makes it, so a run stopped
+            # while the prefix is being made or before the first package
+            # (Ctrl+C, a failed wineboot) can simply be run again: install.sh
+            # and main() refuse only prefixes without this state file.
+            os.makedirs(self.prefix, exist_ok=True)
+            if not os.path.isfile(self.state_file):
+                self.mark_done("prefix:created")
             self.log("creating Wine prefix %s" % self.prefix)
             subprocess.check_call(["wineboot", "-i"], env=self.env,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -474,6 +481,10 @@ class Installer:
                 return json.load(f)
         except (OSError, ValueError):
             return {}
+
+    def product_steps_done(self):
+        """True once a step of the product image is done (not only the prefix made)."""
+        return any(not k.startswith("prefix:") for k in self.state())
 
     def mark_done(self, key):
         if self.a.dry_run:
@@ -1272,7 +1283,7 @@ class Installer:
             upi, name = odis.bundle_id(self.image)
             self.key_prefix = "update%s:" % upi
             steps, skipped, missing = odis.plan_bundle(img, odis.bundle_manifest(self.image), self.a.lang)
-            if not os.path.isfile(os.path.join(self.prefix, ".odis-install-state.json")):
+            if not self.product_steps_done():
                 sys.exit("no Inventor installed in %s yet - install the product image first" % self.prefix)
             self.restore_originals()
         else:
