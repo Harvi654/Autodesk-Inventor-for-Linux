@@ -62,6 +62,9 @@ exit 0
 
 FAKE_WINESERVER = r"""#!/bin/bash
 echo "wineserver $*" >> "$FAKE_CALLS"
+if [ "$1" = -k ] && [ -f "$WINEPREFIX/bg.pid" ]; then
+    kill "$(cat "$WINEPREFIX/bg.pid")" 2>/dev/null
+fi
 if [ "$1" = -w ] && [ -f "$WINEPREFIX/bg.pid" ]; then
     while kill -0 "$(cat "$WINEPREFIX/bg.pid")" 2>/dev/null; do sleep 0.05; done
 fi
@@ -168,6 +171,24 @@ class CreateInstaller(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertTrue(kept[0].name.startswith(NAME + "-"), kept[0].name)
         self.assertTrue((kept[0] / "image").is_dir(), "the half image as the tool left it")
+
+    def test_a_tool_left_running_by_ctrl_c_is_stopped_first(self):
+        # Ctrl+C stops the script, not Autodesk's tool in the background:
+        # the next run stops it before starting its own (two tools would
+        # build two images)
+        prefix = self.work / "prefix"
+        (prefix / "drive_c" / "users" / "tester" / "Downloads" / "Autodesk").mkdir(parents=True)
+        # not a child of this test (a zombie would look alive to kill -0)
+        pid = int(subprocess.run(["sh", "-c", "sleep 30 >/dev/null 2>&1 & echo $!"],
+                                 capture_output=True, text=True).stdout)
+        self.addCleanup(lambda: subprocess.run(["kill", str(pid)], stderr=subprocess.DEVNULL))
+        (prefix / "bg.pid").write_text(str(pid))
+        r = self.make()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotEqual(subprocess.run(["kill", "-0", str(pid)], stderr=subprocess.DEVNULL).returncode, 0,
+                            "the earlier tool still runs")
+        calls = self.calls.read_text()
+        self.assertLess(calls.index("wineserver -k"), calls.index("Create_Installer_"))
 
     def test_errors_are_shown_without_urls(self):
         self.mode.write_text("fail")

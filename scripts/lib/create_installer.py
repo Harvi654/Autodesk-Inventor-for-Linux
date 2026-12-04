@@ -172,13 +172,24 @@ def make(exe, work, logfile=None):
         os.unlink(dl)
     out = os.path.join(dl, "Autodesk")
     os.makedirs(out, exist_ok=True)
+    # A run stopped with Ctrl+C can leave Autodesk's tool working in the
+    # background (the self-extractor does not wait for it): stop it, as a
+    # power cut would, before starting again - two tools in one prefix would
+    # build two images. Its download cache stays.
+    run(["wineserver", "-k"], env, logfile)
+    run(["wineserver", "-w"], env, logfile)
     before = set(os.listdir(out))
     folder = "odis-%s" % time.strftime("%Y%m%d-%H%M%S")
     say("downloading and building the image with Autodesk's Create Installer "
         "(no window; 10-30 minutes, about twice the image's size on disk meanwhile)")
-    run(["wine", exe, "-q", "-l", "2", "-p", "C:\\" + folder], env, logfile)
-    # the self-extractor returns before the tool has finished
-    run(["wineserver", "-w"], env, logfile)
+    try:
+        run(["wine", exe, "-q", "-l", "2", "-p", "C:\\" + folder], env, logfile)
+        # the self-extractor returns before the tool has finished
+        run(["wineserver", "-w"], env, logfile)
+    except KeyboardInterrupt:
+        # Ctrl+C: stop the tool too, not only this script
+        subprocess.run(["wineserver", "-k"], env=env)
+        raise CreateInstallerError("stopped - run the same command again: it goes on from what was downloaded")
     lines = log_lines(prefix, folder)
     new = sorted(set(os.listdir(out)) - before)
     if not any(SUCCESS in l for l in lines):
