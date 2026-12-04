@@ -197,6 +197,14 @@ media_needed() {
     return 1
 }
 disk_opts=(--prefix "$PREFIX" --cache "$CACHE" --wine-dir "$INV_WINE_HOME" --downloads "$DOWNLOAD_DIR")
+# a Create Installer needs room for its download cache and its image at once
+for a in "${ARGS[@]}"; do
+    if { [ -f "$a" ] && [[ "$(basename "$a")" == [Cc]reate_[Ii]nstaller_*.[Ee][Xx][Ee] ]]; } ||
+       { [ -d "$a" ] && [ -n "$(find "$a" -maxdepth 1 -type f -iname 'Create_Installer_*.exe' -print -quit)" ]; }; then
+        disk_opts+=(--create-installer)
+        break
+    fi
+done
 case " ${APP_OPTS[*]-} " in *" --no-content "*) disk_opts+=(--no-content) ;; esac
 media_needed || disk_opts+=(--no-media)
 if [ "$SKIP_WINE" -eq 1 ] || [ "$INV_WINE" = system ] || [ -d "$INV_WINE_HOME/$INV_WINE_NAME" ]; then

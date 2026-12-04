@@ -236,6 +236,31 @@ changes, as with the winum candidates.
 **Fonts and text rendering** are a separate workstream (section "Fonts"
 below), as they concern every product.
 
+## Create Installer is the way to install (decided 2026-12-04)
+
+After the first real install from a Create Installer (phase 2), the
+maintainer decided:
+
+- **One way, documented:** README and GUI describe only Autodesk's Custom
+  Install / Create Installer download (`Create_Installer_*.exe`); the GUI
+  lists it first and prefers it over a Browser download of the same
+  release. The older inputs (Browser download, an unpacked image) keep
+  working and stay in the README under "Older ways", not removed.
+- **Updates both ways:** a new Create Installer with the update (taken from
+  `WF5/`) or Autodesk's separate `*_Update.exe`.
+- **Add-ons of the same release into Inventor's prefix:** Vault, Nastran,
+  Tolerance Analysis and other Inventor add-ons (AGENTS.md, one release per
+  prefix, widened exception). A deployment that holds them builds several
+  images; until phase 3 installs them, the installer installs Inventor and
+  keeps the other complete images in `<work>/other-images/`.
+- **AutoCAD, Revit and others** the same way, each from its own Create
+  Installer into its own prefix, through the product profiles (phase 5).
+
+Next, in this order: measure a Custom Install with Inventor plus Vault
+(and Nastran) - which images it builds and where; phase 3 installs them
+into the Inventor prefix from those images; then the AutoCAD profile with
+its own Create Installer.
+
 ## Python and product profiles (decided 2026-12-04)
 
 The maintainer takes items 1, 3 and 4 of section 5 of

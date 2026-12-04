@@ -120,7 +120,7 @@ def find_image(path, product_depth=4, update_depth=3):
 
 
 # Release year from download names: Inventor_Professional_2027_..., Inventor_2027.1_Update.exe
-YEAR_NAME = re.compile(r"^Inventor(?:_Professional)?_(20\d\d)", re.I)
+YEAR_NAME = re.compile(r"^(?:Inventor(?:_Professional)?|Create_Installer_INV[A-Z]*)_(20\d\d)", re.I)
 # ... and from manifest display names: "Inventor Core 2027", "Inventor 2027.1 Update"
 YEAR_TEXT = re.compile(r"^(?:Autodesk\s+)?Inventor\b.*?\b(20\d\d)\b", re.I)
 

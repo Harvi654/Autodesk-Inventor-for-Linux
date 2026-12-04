@@ -20,6 +20,10 @@ What it does follows what was measured on 2026-12-04
   its start and fills it while it downloads; an interrupted run leaves it
   half full, and the next run writes "<product name> (1)" next to it,
   reusing the download cache in C:\\Autodesk\\WI;
+- a deployment can make more than one image (the Inventor deployment also
+  made "Autodesk Inventor Nastran 2027 - (EN)", under C:\\users\\Default);
+  the Inventor image is installed, complete others are kept in
+  WORK/other-images/ for later (phase 3), not installed;
 - so the image is the folder this run created; it counts as finished only
   when the run's log says "The deployment image is created successfully",
   setup.xml is at the image's top (no image\\ staging folder left), and the
@@ -120,6 +124,34 @@ def move_aside(path, work):
     say("moved aside (left by an interrupted run): %s" % target)
 
 
+def image_folders(prefix):
+    """Every folder under some user's Downloads\\Autodesk in PREFIX (the tool
+    writes into the user's, and has written one under Default). Links are
+    not followed: none of them may lead out of the prefix."""
+    found = []
+    users = os.path.join(prefix, "drive_c", "users")
+    if not os.path.isdir(users):
+        return found
+    for user in sorted(os.listdir(users)):
+        out = os.path.join(users, user, "Downloads", "Autodesk")
+        if os.path.islink(os.path.join(users, user, "Downloads")) or os.path.islink(out) or not os.path.isdir(out):
+            continue
+        found += [os.path.join(out, n) for n in sorted(os.listdir(out))
+                  if os.path.isdir(os.path.join(out, n)) and not os.path.islink(os.path.join(out, n))]
+    return found
+
+
+def keep_other(path, work):
+    dest = os.path.join(work, "other-images")
+    os.makedirs(dest, exist_ok=True)
+    target = os.path.join(dest, os.path.basename(path))
+    if os.path.exists(target):
+        move_aside(target, work)
+    os.rename(path, target)
+    say("also built: %s - kept in %s, not installed (only Inventor is installed from a Create Installer "
+        "for now)" % (os.path.basename(path), dest))
+
+
 def downloads_dir(prefix):
     user = os.environ.get("USER") or os.path.basename(os.path.expanduser("~"))
     return os.path.join(prefix, "drive_c", "users", user, "Downloads")
@@ -170,16 +202,15 @@ def make(exe, work, logfile=None):
     dl = downloads_dir(prefix)
     if os.path.islink(dl):
         os.unlink(dl)
-    out = os.path.join(dl, "Autodesk")
-    os.makedirs(out, exist_ok=True)
+    os.makedirs(os.path.join(dl, "Autodesk"), exist_ok=True)
+    before = set(image_folders(prefix))
+    folder = "odis-%s" % time.strftime("%Y%m%d-%H%M%S")
     # A run stopped with Ctrl+C can leave Autodesk's tool working in the
     # background (the self-extractor does not wait for it): stop it, as a
     # power cut would, before starting again - two tools in one prefix would
     # build two images. Its download cache stays.
     run(["wineserver", "-k"], env, logfile)
     run(["wineserver", "-w"], env, logfile)
-    before = set(os.listdir(out))
-    folder = "odis-%s" % time.strftime("%Y%m%d-%H%M%S")
     say("downloading and building the image with Autodesk's Create Installer "
         "(no window; 10-30 minutes, about twice the image's size on disk meanwhile)")
     try:
@@ -191,20 +222,29 @@ def make(exe, work, logfile=None):
         subprocess.run(["wineserver", "-k"], env=env)
         raise CreateInstallerError("stopped - run the same command again: it goes on from what was downloaded")
     lines = log_lines(prefix, folder)
-    new = sorted(set(os.listdir(out)) - before)
     if not any(SUCCESS in l for l in lines):
         errors = [re.sub(r"https?://\S+", "<url>", l)[-160:] for l in lines if "[error]" in l.lower()][-3:]
         raise CreateInstallerError(
             "the Create Installer did not finish the image%s - run the same command again: it goes on "
             "from what it downloaded (%s)" % (": " + " | ".join(errors) if errors else "", logfile))
-    images = [n for n in new if not image_problems(os.path.join(out, n))]
-    if len(images) != 1:
+    new = [p for p in image_folders(prefix) if p not in before]
+    complete = [p for p in new if not image_problems(p)]
+    inventor = [p for p in complete if os.path.isfile(os.path.join(p, "manifest", "app.inventor.xml"))]
+    if len(inventor) != 1:
         raise CreateInstallerError("the Create Installer reported success, but %s - see %s" % (
-            "no complete image appeared in %s" % out if not images else
-            "it made several images (%s)" % ", ".join(images), logfile))
-    image = os.path.join(out, images[0])
-    for n in sorted(set(os.listdir(out)) - {images[0]}):
-        move_aside(os.path.join(out, n), work)
+            "no complete Inventor image appeared (%s)" % (", ".join(os.path.basename(p) for p in complete)
+                                                         or "nothing complete") if not inventor else
+            "it made several Inventor images (%s)" % ", ".join(os.path.basename(p) for p in inventor), logfile))
+    image = inventor[0]
+    # A deployment can hold other products too (Vault, Nastran, ...; one
+    # built under C:\users\Default, 2026-12-04): kept for later, not installed
+    # yet. Everything else is what interrupted runs left.
+    for p in complete:
+        if p != image:
+            keep_other(p, work)
+    for p in image_folders(prefix):
+        if p != image and p not in complete:
+            move_aside(p, work)
     final = os.path.join(work, "image")
     if os.path.exists(final):
         move_aside(final, work)

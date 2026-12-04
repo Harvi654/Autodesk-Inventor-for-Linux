@@ -193,8 +193,21 @@ def installed_inventor(prefix, year):
     return os.path.isfile(exe)
 
 
+def media_dir():
+    """Where downloads are unpacked and Create Installer builds its image
+    (install.sh --media-dir); the options page can change it."""
+    return MEDIA[0]
+
+
+MEDIA = [os.environ.get("INV_MEDIA_DIR") or os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "inventor-on-linux", "media")]
+CREATE_INSTALLER = re.compile(r"^Create_Installer_INV[A-Z]*_20\d\d.*\.exe$", re.I)
+
+
 def find_downloads():
-    """Autodesk downloads lying around: [(path, kind)] with kind 'product' / 'update'."""
+    """Autodesk downloads lying around: [(path, kind)] with kind 'Create Installer' /
+    'product' / 'update'. Create Installer is the way the README describes; the
+    browser download (..._db_...) still works."""
     home = os.path.expanduser("~")
     roots = []
     for d in (GLib.UserDirectory.DIRECTORY_DOWNLOAD, GLib.UserDirectory.DIRECTORY_DESKTOP):
@@ -209,24 +222,32 @@ def find_downloads():
         for depth in (("*",) if root == home else ("*", "*/*", "*/*/*")):
             for p in glob.glob(os.path.join(root, depth)):
                 low = os.path.basename(p).lower()
-                if not os.path.isfile(p) or "inventor" not in low or not low.endswith((".exe", ".7z")):
+                if not os.path.isfile(p):
                     continue
-                if "webinstall" in low or "create_installer" in low:  # Windows-only web installers
-                    continue
+                if CREATE_INSTALLER.match(os.path.basename(p)):
+                    kind = "Create Installer"
+                elif "inventor" not in low or not low.endswith((".exe", ".7z")) or "webinstall" in low:
+                    continue   # not Inventor's, or the Windows-only web installer
+                else:
+                    kind = "update" if "update" in low else "product"
                 rp = os.path.realpath(p)
                 if rp in seen:
                     continue
                 seen.add(rp)
-                found.append((rp, "update" if "update" in low else "product"))
+                found.append((rp, kind))
     return sorted(found)
 
 
 def cached_media():
-    """Downloads unpacked by an earlier run (~/.cache/inventor-on-linux/media)."""
-    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
-                         "inventor-on-linux", "media")
-    return sorted(d for d in glob.glob(os.path.join(cache, "*"))
-                  if os.path.isfile(os.path.join(d, ".unpacked")) and "inventor" in os.path.basename(d).lower())
+    """Downloads unpacked, and images Create Installer built, by an earlier run
+    (in the media folder)."""
+    cache = media_dir()
+    unpacked = [d for d in glob.glob(os.path.join(cache, "*"))
+                if os.path.isfile(os.path.join(d, ".unpacked")) and "inventor" in os.path.basename(d).lower()]
+    built = [os.path.join(d, "image") for d in glob.glob(os.path.join(cache, "*"))
+             if os.path.isfile(os.path.join(d, ".complete"))
+             and os.path.isfile(os.path.join(d, "image", "manifest", "app.inventor.xml"))]
+    return sorted(unpacked + built)
 
 
 def dir_size(path):
@@ -319,6 +340,11 @@ HINTS = [
     ("downloads of several Inventor releases", "Select the downloads of one Inventor release at a time "
                                                "(e.g. only 2027), install it, then run the installer again "
                                                "for the other one."),
+    ("did not finish the image", "Autodesk's Create Installer stopped before the image was complete "
+                                 "(network, disk). Run the installation again: it goes on from what was "
+                                 "already downloaded."),
+    ("another run is making this image", "The image is being built by another window. Wait for it to "
+                                         "finish, then try again."),
     ("not an Inventor download", "One of the selected files is not an Inventor download (e.g. the web "
                                  "installer). Select the ..._db_... files."),
 ]
@@ -738,10 +764,12 @@ class Installer(Gtk.ApplicationWindow):
     def page_downloads(self):
         box = margin(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), 24)
         box.append(label(markup="<span size='large' weight='bold'>Autodesk's download</span>"))
-        box.append(label(markup="Download Inventor in your Autodesk account with <b>Browser download</b> "
-                         "(Windows, your language) - all parts, e.g. <tt>…_db_001_002.exe</tt> and "
-                         "<tt>…_db_002_002.7z</tt>. Updates such as <tt>Inventor_2026.4_Update.exe</tt> "
-                         "are optional. Found on this computer:"))
+        box.append(label(markup="In your Autodesk account, make a <b>Custom Install</b> of Inventor "
+                         "(Windows, your language, the newest update included) and download its "
+                         "<b>Create Installer</b> - one small file, e.g. "
+                         "<tt>Create_Installer_INVPROSA_2027_2_English_WIN64.exe</tt>. The installer runs it "
+                         "to download Inventor. (A <i>Browser download</i>, <tt>…_db_001_002.exe</tt> + "
+                         "<tt>…_db_002_002.7z</tt>, still works.) Found on this computer:"))
         self.dl_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.dl_list.add_css_class("boxed-list")
         # with downloads of several releases: which one to install now
@@ -772,7 +800,7 @@ class Installer(Gtk.ApplicationWindow):
         old = {p: c.get_active() for p, _, c in self.dl_rows}
         paths = [(p, k) for p, k in find_downloads()]
         for p in cached_media():
-            paths.append((p, "unpacked earlier"))
+            paths.append((p, "image built earlier" if os.path.basename(p) == "image" else "unpacked earlier"))
         for p in extra:
             paths.append((p, "folder" if os.path.isdir(p) else
                           ("update" if "update" in os.path.basename(p).lower() else "product")))
@@ -820,11 +848,15 @@ class Installer(Gtk.ApplicationWindow):
         """Paths selected for release <year>: one copy of each file; a download unpacked
         earlier only when there is no fresh one of that release."""
         mine = [(p, k) for p, k in rows if release_of(p) in (year, None)]
-        have_product = any(k == "product" for _, k in mine)
+        # a Create Installer of the release is the one to use: the browser
+        # download and its unpacked copy would be a second image of it
+        if any(k == "Create Installer" for _, k in mine):
+            mine = [(p, k) for p, k in mine if k not in ("product", "unpacked earlier")]
+        have_product = any(k in ("product", "Create Installer") for _, k in mine)
         names_on, chosen = set(), set()
         for p, kind in mine:
             name = os.path.basename(p.rstrip("/")).lower()
-            if (kind != "unpacked earlier" or not have_product) and name not in names_on:
+            if (kind not in ("unpacked earlier", "image built earlier") or not have_product) and name not in names_on:
                 names_on.add(name)
                 chosen.add(p)
         return chosen
@@ -853,6 +885,9 @@ class Installer(Gtk.ApplicationWindow):
     def selected_downloads(self):
         return [p for p, _, c in self.dl_rows if c.get_active()]
 
+    def create_installer_selected(self):
+        return any(k == "Create Installer" and c.get_active() for _, k, c in self.dl_rows)
+
     def update_downloads_state(self):
         sel = self.selected_downloads()
         installed = bool(self.settings["installs"])
@@ -878,7 +913,7 @@ class Installer(Gtk.ApplicationWindow):
             self.dl_hint.set_text("Select Autodesk's download to continue.")
 
     def on_add_files(self, *_):
-        dlg = Gtk.FileDialog(title="Autodesk's download (.exe / .7z)")
+        dlg = Gtk.FileDialog(title="Autodesk's download (Create_Installer_….exe, or .exe / .7z)")
         filt = Gtk.FileFilter()
         filt.set_name("Autodesk downloads (*.exe, *.7z)")
         filt.add_pattern("*.exe")
@@ -941,7 +976,37 @@ class Installer(Gtk.ApplicationWindow):
         box.append(label(markup="<b>Where things go</b>"))
         self.where = label("", selectable=True)
         box.append(self.where)
+        # Create Installer needs about twice the image's size here while it
+        # runs (its download cache and the image) - often too much for /home
+        media_row = Gtk.Box(spacing=8)
+        self.media_label = label("", selectable=True)
+        self.media_label.set_hexpand(True)
+        media_btn = Gtk.Button(label="Change…", valign=Gtk.Align.CENTER)
+        media_btn.connect("clicked", self.on_media_dir)
+        media_row.append(self.media_label)
+        media_row.append(media_btn)
+        box.append(media_row)
+        self.show_media_dir()
         return box
+
+    def show_media_dir(self):
+        self.media_label.set_text("Downloads unpacked and the image Create Installer builds (about twice "
+                                  "the image's size while it runs, ~%g GB): %s"
+                                  % (2 * requirements.load()["REQ_MEDIA_GB"], media_dir()))
+
+    def on_media_dir(self, *_):
+        dlg = Gtk.FileDialog(title="Folder for the download and the image (a disk with room)")
+
+        def done(d, res):
+            try:
+                f = d.select_folder_finish(res)
+            except GLib.Error:
+                return
+            if f and f.get_path():
+                MEDIA[0] = os.path.join(f.get_path(), "inventor-media")
+                self.show_media_dir()
+                self.fill_downloads()
+        dlg.select_folder(self, None, done)
 
     # ---------------------------------------------------------------- summary
 
@@ -985,8 +1050,11 @@ class Installer(Gtk.ApplicationWindow):
             "<b>What happens</b>" if not repair else "<b>The steps</b>",
             "1. System packages are installed with %s - this asks for your password once." % esc(pk),
             "2. This project's Wine (~220 MB) is downloaded and checked against its SHA-256.",
-            "3. The downloads are unpacked (about %g GB, several minutes; can be deleted afterwards)."
-            % requirements.load()["REQ_MEDIA_GB"],
+            ("3. Autodesk's Create Installer downloads Inventor and builds its image in %s (10-30 minutes, "
+             "no window; the image stays for repairs and can be deleted afterwards)." % esc(media_dir())
+             if self.create_installer_selected() else
+             "3. The downloads are unpacked into %s (about %g GB, several minutes; can be deleted afterwards)."
+             % (esc(media_dir()), requirements.load()["REQ_MEDIA_GB"])),
             "4. Autodesk's installers run under Wine (15-40 minutes)%s."
             % "".join(", without " + name for name, sw in (("Content Center", self.sw_content),
                                                            ("DWG TrueView", self.sw_trueview),
@@ -1004,9 +1072,11 @@ class Installer(Gtk.ApplicationWindow):
         # (scripts/lib/requirements.env); only a disk that is really short stops
         req = requirements.load()
         paths = requirements.default_paths(prefix)
+        paths["cache"] = media_dir()
         media = not any(os.path.isdir(p) for p in cached_media()) or any(not os.path.isdir(p) for p in sel)
         plan = requirements.disk_plan(paths, req, content=self.sw_content.get_active(), media=media,
-                                      wine=not requirements.winum_present(paths["wine"]), repair=repair)
+                                      wine=not requirements.winum_present(paths["wine"]), repair=repair,
+                                      create_installer=self.create_installer_selected())
         self.summary_ok = all(d["ok"] for d in plan)
         lines += ["", "<b>Disk space</b>"] + [
             "• " + esc(requirements.describe(d)) + ("" if d["ok"] else " - <b>not enough</b>") for d in plan]
@@ -1288,7 +1358,7 @@ class Installer(Gtk.ApplicationWindow):
         sel = self.selected_downloads()
         if not sel:   # a repair: the release's download unpacked earlier
             sel = [p for p in cached_media() if release_of(p) == year]
-        args += ["--prefix", prefix] + sel
+        args += ["--prefix", prefix, "--media-dir", media_dir()] + sel
         self.last_args = args
         self.last_env = {"INV_YEAR": year}
         self.installed_target = (year, prefix)

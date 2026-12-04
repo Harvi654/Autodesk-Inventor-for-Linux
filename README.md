@@ -132,12 +132,15 @@ starting point; under Wine they are the same or a little higher:
 - **Disk:** about **32 GB** free while installing Inventor 2027 with its
   update and Content Center (about 25 GB without Content Center): the
   installation itself is about 20 GB (Content Center about 7.5 GB of it),
-  the unpacked download about 11 GB, Wine about 1 GB. The unpacked download
-  in `~/.cache/inventor-on-linux/media` can be deleted afterwards (it is
-  needed again only for a repair), leaving about 21 GB. Plan for **40 GB**,
-  so that updates and your own files fit; an SSD makes opening and saving
-  much faster. Measured 2026-11-16 on a full installation of Inventor 2027.2;
-  a full 2026 installation is about the same size.
+  the install image about 10 GB, Wine about 1 GB. Before installing,
+  Autodesk's Create Installer holds its download cache and the image at the
+  same time (about 20 GB, measured 2026-12-04); the cache is removed when
+  the image is ready. The image (in `~/.cache/inventor-on-linux/media`, or
+  the folder given with `--media-dir`) is needed again only for a repair
+  and can be deleted, leaving about 21 GB. Plan for **40 GB**, so that
+  updates and your own files fit; an SSD makes opening and saving much
+  faster. Installation sizes measured 2026-11-16 on Inventor 2027.2; a full
+  2026 installation is about the same size.
 - **Mouse** with a wheel: Inventor pans the view with the middle button.
 
 ### Supported releases
@@ -155,65 +158,66 @@ starting point; under Wine they are the same or a little higher:
 
 ## Installation
 
-### 1. Download Inventor from Autodesk
+### 1. Download Inventor from Autodesk (Create Installer)
 
-Create a folder for the download, e.g. `~/Downloads/Inventor`. Then, signed in
-at [manage.autodesk.com](https://manage.autodesk.com):
+Signed in at [manage.autodesk.com](https://manage.autodesk.com), make a
+**Custom Install** of Inventor and download its **Create Installer**:
 
-1. **Products and Services** → click **Inventor Professional**.
-2. Choose version **2027** (or 2026) and your **language**. The installer
-   installs in the language of the download (English and Spanish tested);
-   when a download carries several languages, set the one you want first,
-   e.g. `export INV_LANG=es-ES`.
-3. Click the **arrow** next to the download button and pick **Direct
-   download** (called *Browser download* in some versions) - not "Install".
-4. Two files are downloaded - save both into the folder.
-5. Recommended: in the same place, under the available downloads / updates,
-   download the newest **Inventor Professional update** of that version
-   (e.g. 2027.2) into the same folder. Only the Inventor update -
-   the Identity Manager, Licensing Service and Shared Components updates
-   listed there are not needed.
+1. **Products and Services** → **Custom Install** → create a new one.
+2. Choose **Inventor Professional**, version **2027** (or 2026), operating
+   system **Windows 64-bit** and your **language**. The installer installs in
+   the language of the download (English and Spanish tested).
+3. Include the newest **update** (e.g. 2027.2): it comes with the download
+   and is installed right after Inventor.
+4. Create the installer and download it. You get **one small file**, e.g.
+   `Create_Installer_INVPROSA_2027_2_English_WIN64.exe` - keep its name and
+   leave it in your Downloads folder (or any folder).
 
-The folder then looks like this (its name does not matter):
+That file is Autodesk's own download tool. The installer runs it under Wine
+in a prefix of its own: it downloads Inventor and builds the install image
+(10-30 minutes, no window, no sign-in), then installs from that image.
+Stopped halfway (Ctrl+C, a lost connection, a shutdown), the same command
+goes on from what was already downloaded.
 
-```
-~/Downloads/Inventor/
-├── Inventor_Professional_2027_English_Win_64bit_db_001_002.exe   small    comes with the .7z
-├── Inventor_Professional_2027_English_Win_64bit_db_002_002.7z    several GB, required
-└── Inventor_2027.2_Update.exe                                    optional, recommended
-```
+- **Disk:** while it runs, the download tool needs about twice the image's
+  size (some 20 GB for Inventor 2027) besides the installation. It works in
+  `~/.cache/inventor-on-linux/media`; with little room in your home folder,
+  put it on another disk: `--media-dir /path/with/room` (in the graphical
+  installer: Options → Where things go → Change…). Afterwards only the image
+  stays there (about 10 GB, needed for repairs; you can delete it).
+- **Vault, Nastran and other Inventor add-ons** of the same release can be
+  part of the same Custom Install. For now the installer installs Inventor
+  and keeps the other images it built (in `other-images/` next to the
+  image); installing them follows. AutoCAD and Revit get their own Custom
+  Install and their own prefix ([Plans](#plans)).
+- **Later updates** (e.g. 2027.3): a new Create Installer with that update,
+  or Autodesk's update download `Inventor_2027.3_Update.exe` given to the
+  installer next to the Create Installer.
+- The installer reads the release from the file name: 2026 goes to
+  `~/.wine-inventor2026`, 2027 to `~/.wine-inventor2027`; both can be
+  installed side by side.
 
-- The two `..._db_...` files are one download: the `.7z` holds Inventor, the
-  small `.exe` is the Windows unpacker (not used here, but keep it with the
-  `.7z`). With another language, `English` in the names is different.
-- Keep the downloaded names; don't unpack anything yourself - the installer
-  does it (into `~/.cache/inventor-on-linux/media`, about 11 GB for 2027
-  with its update; you can delete it after the installation).
-- An already unpacked install image (a folder with `setup.xml` /
-  `manifest/`) works too.
-  An image made with Autodesk's Create Installer that carries an update
-  (`WF5/Inventor_2027.2_Update.exe`) gets that update installed after
-  it, as on Windows; `--no-image-updates` leaves it out.
-- A **Create Installer** download (`Create_Installer_INVPROSA_2027_..._WIN64.exe`,
-  from the Autodesk account's "Custom Install") works too: the installer
-  runs it under Wine in a prefix of its own, which downloads the packages
-  and builds the image (10-30 minutes, about twice the image's size on
-  disk meanwhile, no window, no sign-in), then installs from it. Stopped
-  halfway, the same command goes on from what was downloaded. With little
-  room in the home folder, put this work on another disk:
-  `--media-dir /path/with/room` (or `INV_MEDIA_DIR`).
-- The installer reads the version from the file names, or for an unpacked
-  image from its manifests: 2026 goes to `~/.wine-inventor2026`, 2027 to
-  `~/.wine-inventor2027`. Both can be installed side by side; one download
-  folder per version. If the version cannot be told, set it first:
-  `export INV_YEAR=2027`, then `bash scripts/install.sh ~/Downloads/Inventor`.
-- You do **not** need the "Install" web installer or the
-  `Create_Installer_*.exe` tools - they are for Windows. If they are in the
-  folder, they are skipped.
+<details>
+<summary>Older ways that still work: Browser download, an unpacked image</summary>
+
+- **Browser download** (Products and Services → Inventor Professional →
+  arrow next to the download button → *Direct download* / *Browser
+  download*): two files, `Inventor_Professional_2027_English_Win_64bit_db_001_002.exe`
+  and `..._db_002_002.7z`, saved into one folder, optionally with
+  `Inventor_2027.2_Update.exe`; give the installer that folder. It unpacks
+  them into the media folder (about 11 GB).
+- **An already unpacked install image** (a folder with `setup.xml` /
+  `manifest/`), e.g. made by Create Installer on Windows: give the
+  installer that folder. An update it carries in `WF5/` is installed after
+  it; `--no-image-updates` leaves it out.
+- Several images of one release (e.g. a Create Installer and a Browser
+  download) are refused: give one.
+
+</details>
 
 ### The easy way: one command
 
-With the download from step 1 in your Downloads folder, run this in a terminal:
+With the Create Installer from step 1 in your Downloads folder, run this in a terminal:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
@@ -238,8 +242,11 @@ cd ~/inventor-on-linux
 ### 3. Install
 
 ```bash
-bash scripts/install.sh ~/Downloads/Inventor     # the folder from step 1
+bash scripts/install.sh ~/Downloads/Create_Installer_INVPROSA_2027_2_English_WIN64.exe
 ```
+
+With little room in your home folder add `--media-dir /path/with/room`
+(see step 1).
 
 Run it as your normal user; it asks for your password when it needs `sudo`
 (system packages only). On Arch it installs only the packages that are
@@ -248,8 +255,8 @@ missing; Arch does not support partial upgrades, so missing packages come with
 anything - the graphical installer stops and shows the command to run instead.
 With everything already installed, the system is left alone. It installs the
 system packages (official Arch repositories only), downloads this project's
-Wine (~220 MB, see [How it works](#how-it-works)), unpacks the download, runs
-Autodesk's installers, sets up the Wine prefix and adds Inventor to your app
+Wine (~220 MB, see [How it works](#how-it-works)), runs Autodesk's Create
+Installer to download Inventor, runs Autodesk's installers, sets up the Wine prefix and adds Inventor to your app
 launcher.
 
 Before anything is installed it asks you to agree to Autodesk's terms - the

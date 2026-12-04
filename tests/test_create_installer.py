@@ -52,6 +52,13 @@ case "$1" in
             echo '<Setup/>' > "$d/setup.xml"
             printf '%s' "$APP" > "$d/manifest/app.inventor.xml"
             [ "$mode" = nopkg ] || printf '%s' "$PKG" > "$d/x64/InvCore/pkg.invcore.xml"
+            if [ "$mode" = two ]; then
+                o="$WINEPREFIX/drive_c/users/Default/Downloads/Autodesk/Autodesk Inventor Nastran 2027 - (EN)"
+                mkdir -p "$o/manifest" "$o/x64/InvCore"
+                echo '<Setup/>' > "$o/setup.xml"
+                printf '%s' "$APP" > "$o/manifest/app.nastran.xml"
+                printf '%s' "$PKG" > "$o/x64/InvCore/pkg.invcore.xml"
+            fi
             echo "[info] The deployment image is created successfully" > "$logdir/AdOdisDeployTool.log"
         ) > /dev/null 2>&1 &
         echo $! > "$WINEPREFIX/bg.pid"
@@ -190,6 +197,18 @@ class CreateInstaller(unittest.TestCase):
         calls = self.calls.read_text()
         self.assertLess(calls.index("wineserver -k"), calls.index("Create_Installer_"))
 
+    def test_other_products_are_kept_not_installed(self):
+        # measured: the Inventor deployment also built a Nastran image, under
+        # C:\\users\\Default\\Downloads
+        self.mode.write_text("two")
+        r = self.make()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.work / "image" / "manifest" / "app.inventor.xml").is_file())
+        other = self.work / "other-images" / "Autodesk Inventor Nastran 2027 - (EN)"
+        self.assertTrue((other / "manifest" / "app.nastran.xml").is_file())
+        self.assertIn("also built: Autodesk Inventor Nastran 2027 - (EN)", r.stderr)
+        self.assertFalse((self.work / "incomplete").exists())
+
     def test_errors_are_shown_without_urls(self):
         self.mode.write_text("fail")
         r = self.make()
@@ -201,7 +220,7 @@ class CreateInstaller(unittest.TestCase):
         self.mode.write_text("nopkg")
         r = self.make()
         self.assertEqual(r.returncode, 1)
-        self.assertIn("no complete image appeared", r.stderr)
+        self.assertIn("no complete Inventor image appeared", r.stderr)
         self.assertFalse((self.work / ".complete").exists())
 
     def test_one_run_at_a_time(self):
@@ -216,6 +235,21 @@ class CreateInstaller(unittest.TestCase):
         r = self.make()
         self.assertEqual(r.returncode, 1)
         self.assertIn("another run is making this image", r.stderr)
+
+
+class ReleaseAndDisk(unittest.TestCase):
+    def test_release_from_the_name(self):
+        sys.path.insert(0, str(LIB))
+        import odis
+        import requirements
+        self.assertEqual(odis.release_of("Create_Installer_INVPROSA_2027_2_English_WIN64.exe"), "2027")
+        self.assertEqual(odis.release_of("Create_Installer_INVETO_2026_English_WIN64.exe"), "2026")
+        self.assertIsNone(odis.release_of("Create_Installer_ACD_2027_1_1_English_WIN64.exe"))
+        self.assertEqual(odis.release_of("Inventor_Professional_2027_English_Win_64bit_db_002_002.7z"), "2027")
+        # download cache and image at the same time: twice the media
+        req = requirements.load()
+        self.assertEqual(requirements.needs(req, create_installer=True)["cache"], 2 * req["REQ_MEDIA_GB"])
+        self.assertEqual(requirements.needs(req)["cache"], req["REQ_MEDIA_GB"])
 
 
 class InstallShWiring(unittest.TestCase):
