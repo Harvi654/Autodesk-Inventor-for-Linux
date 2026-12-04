@@ -17,6 +17,27 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 
 [ "$EUID" -ne 0 ] || die "run this as your normal user, not root/sudo"
 
+gpu_devices() {
+    local devices vendor id found=0
+    if devices="$(lspci 2>/dev/null | grep -Ei 'vga|3d|display')"; then
+        printf '%s\n' "$devices"
+        return
+    fi
+    for vendor in "${INV_DRM_DIR:-/sys/class/drm}"/card*/device/vendor; do
+        [ -r "$vendor" ] && IFS= read -r id < "$vendor" || continue
+        case "$id" in
+            0x10de) echo "DRM: NVIDIA" ;;
+            0x1002) echo "DRM: AMD" ;;
+            0x8086) echo "DRM: Intel" ;;
+            *) continue ;;
+        esac
+        found=1
+    done
+    if [ "$found" -eq 0 ]; then
+        warn "GPU: unknown (lspci and DRM sysfs did not identify a GPU)"
+    fi
+}
+
 if [ "$INV_DISTRO" = debian ] || [ "$INV_DISTRO" = fedora ]; then
     _STEPS=2
     # Libraries this project's Wine (WoW64, 64-bit host only) loads, found
@@ -52,7 +73,8 @@ if [ "$INV_DISTRO" = debian ] || [ "$INV_DISTRO" = fedora ]; then
     fi
     # only when no Vulkan device runs on NVIDIA's own driver yet (#47: the
     # warning came with the proprietary driver installed)
-    if lspci 2>/dev/null | grep -Ei 'vga|3d|display' | grep -qi nvidia &&
+    GPU="$(gpu_devices)"
+    if grep -qi nvidia <<<"$GPU" &&
        ! vulkaninfo --summary 2>/dev/null | grep -Eq 'driverName *= *NVIDIA *$'; then
         warn "NVIDIA GPU: install the proprietary driver with your distribution's tool"
         warn "(Ubuntu: sudo ubuntu-drivers install) - Mesa's Vulkan does not cover it"
@@ -82,8 +104,8 @@ PKGS=(
 )
 # Vulkan driver for the GPU(s) present. Skipped for NVIDIA if any nvidia utils
 # package is already installed (nvidia-open / -beta / -470xx setups differ).
-GPU="$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' || true)"
-if [ -n "$GPU" ]; then while IFS= read -r g; do info "GPU: ${g#*: }"; done <<<"$GPU"; else info "GPU: unknown"; fi
+GPU="$(gpu_devices)"
+if [ -n "$GPU" ]; then while IFS= read -r g; do info "GPU: ${g#*: }"; done <<<"$GPU"; fi
 if grep -qi nvidia <<<"$GPU" && ! pacman -Qq 2>/dev/null | grep -cE '^nvidia.*utils' >/dev/null; then
     PKGS+=(nvidia-utils)
 fi

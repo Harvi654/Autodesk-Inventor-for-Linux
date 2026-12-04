@@ -45,11 +45,13 @@ class ArchPackages(unittest.TestCase):
             (self.bin / name).chmod(0o755)
         self.installed = self.root / "installed"
         self.log = self.root / "log"
+        self.drm = self.root / "drm"
 
-    def run_phase0(self, installed=(), gui=False):
+    def run_phase0(self, installed=(), gui=False, distro="arch"):
         self.installed.write_text("".join(p + "\n" for p in installed))
         env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
-        env.update(HOME=str(self.root), PATH=fixture_path(self.bin), INV_DISTRO="arch",
+        env.update(HOME=str(self.root), PATH=fixture_path(self.bin), INV_DISTRO=distro,
+                   INV_DRM_DIR=str(self.drm),
                    FAKE_INSTALLED=str(self.installed),
                    FAKE_LOG=str(self.log), INV_WINE_HOME=str(self.root / "no-winum"),
                    INV_LOGDIR=str(self.root / "logs"))
@@ -97,6 +99,33 @@ class ArchPackages(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertIn("sudo pacman -Syu --needed 7zip", out)
         self.assertFalse(self.log.exists())
+
+    def drm_only(self, *vendors):
+        # A shell reports status 127 when lspci is unavailable. Use a stub
+        # so the fixture works even on a host that has pciutils installed.
+        (self.bin / "lspci").write_text(shell_script("#!/bin/bash\nexit 127\n"))
+        for i, vendor in enumerate(vendors):
+            path = self.drm / f"card{i}/device/vendor"
+            path.parent.mkdir(parents=True)
+            path.write_text(vendor + "\n")
+
+    def test_drm_fallback_selects_vulkan_packages_for_each_vendor(self):
+        self.drm_only("0x10de", "0x1002", "0x8086")
+        packages = self.all_packages()
+        for package in ("nvidia-utils", "vulkan-radeon", "vulkan-intel"):
+            self.assertIn(package, packages)
+
+    def test_drm_fallback_retains_the_fedora_nvidia_hint(self):
+        self.drm_only("0x10de")
+        r = self.run_phase0(distro="fedora")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("NVIDIA GPU: install the proprietary driver", r.stderr)
+
+    def test_reports_when_neither_gpu_source_works(self):
+        self.drm_only()
+        r = self.run_phase0()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("GPU: unknown (lspci and DRM sysfs did not identify a GPU)", r.stderr)
 
 
 if __name__ == "__main__":

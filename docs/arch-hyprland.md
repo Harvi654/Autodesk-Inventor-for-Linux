@@ -2087,6 +2087,11 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - GPU detection without pciutils:** phase 0 reads DRM vendor IDs
+when `lspci` cannot identify a GPU. That preserves the Vulkan package
+selection on Arch and the NVIDIA driver hint on Debian and Fedora.
+The installer reports when neither source identifies a GPU.
+
 **2026-12-04 - Bootstrap checkout validation:** `get.sh` checks the existing
 checkout's origin before calling its updater. Tests use local repositories
 with a stub updater and verify refusal and supported GitHub URL forms.
