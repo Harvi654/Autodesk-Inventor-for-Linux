@@ -65,11 +65,20 @@ class ImageUpdates(unittest.TestCase):
         self.wf5("Inventor_2027.10_Update.exe")
         self.wf5("Inventor_2027.2_Update.exe")
         self.wf5("readme.txt", "text")
-        (self.image / "x86").mkdir()
-        (self.image / "x86" / "Inventor_2027.3_Update.exe").write_text("update")
+        (self.image / "x86" / "Licensing").mkdir(parents=True)
+        (self.image / "x86" / "Licensing" / "AdskLicensingUpdateSupport.exe").write_text("not ours")
+        (self.image / "x86" / "Licensing" / "Inventor_2027.3_Update.exe").write_text("too deep")
         out, _ = self.run_sh('image_updates "$1"', self.image)
         self.assertEqual([Path(p).name for p in out],
                          ["Inventor_2027.2_Update.exe", "Inventor_2027.10_Update.exe"])
+
+    def test_the_update_folder_has_no_fixed_name(self):
+        # the same Create Installer gave WF5/ twice and GWB/ once (2026-12-05)
+        (self.image / "WF5").rmdir()
+        (self.image / "GWB").mkdir()
+        (self.image / "GWB" / "Inventor_2027.2_Update.exe").write_text("update")
+        out, _ = self.run_sh('image_updates "$1"', self.image)
+        self.assertEqual(out, [str(self.image / "GWB" / "Inventor_2027.2_Update.exe")])
 
     def test_image_without_wf5_has_none(self):
         (self.image / "WF5").rmdir()

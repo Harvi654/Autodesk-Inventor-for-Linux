@@ -45,7 +45,7 @@ cd ~/inventor-on-linux && bash scripts/install.sh --prefix /mnt/nvme/inv-release
 ```
 
 - [ ] The terms question shows, also through the `grep`; `yes` is recorded.
-- [ ] `update in the image: WF5/...`; `language: ... (from the download)`.
+- [ ] `update in the image: <folder>/Inventor_..._Update.exe` (the folder's name changes); `language: ... (from the download)`.
 - [ ] No `FAILED` other than steps the manifest allows; steps numbered
       `[1/13]`, `[2/13]`, ... once each.
 - [ ] Launch (`export INV_PREFIX=...`, `scripts/launch-inventor.sh`):

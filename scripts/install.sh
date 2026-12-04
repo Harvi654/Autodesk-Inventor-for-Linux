@@ -10,7 +10,7 @@
 #             run under Wine to download and build the image first
 #   UPDATE    optional update downloads (e.g. Inventor_2026.4_Update.exe);
 #             the updates an image made with Autodesk's Create Installer
-#             carries (WF5/Inventor_<release>_Update.exe) are installed
+#             carries (<folder>/Inventor_<release>_Update.exe) are installed
 #             after it on their own, as Autodesk's Setup.exe does
 #
 # Steps (each can be rerun - finished work is skipped):
@@ -35,7 +35,7 @@
 #   --skip-packages    don't install system packages (already there)
 #   --skip-wine        don't install/check Wine
 #   --no-desktop       no app-launcher entry (e.g. for a test prefix)
-#   --no-image-updates leave out the updates the image carries in WF5/
+#   --no-image-updates leave out the updates the image carries
 #   --media-dir DIR    where downloads are unpacked and Create Installer builds
 #                      its image (default ~/.cache/inventor-on-linux/media;
 #                      INV_MEDIA_DIR does the same) - a disk with room
@@ -301,7 +301,7 @@ for g in "${!DLGROUPS[@]}"; do
     fi
     add_image "$img"
 done
-# The updates the image carries (Create Installer, WF5/) go first: they are
+# The updates the image carries (Create Installer) go first: they are
 # part of the image, and an update given here is usually the newer one.
 # One given here already (the same download, or its unpacked folder) is not
 # installed twice.

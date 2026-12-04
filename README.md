@@ -208,7 +208,7 @@ goes on from what was already downloaded.
   them into the media folder (about 11 GB).
 - **An already unpacked install image** (a folder with `setup.xml` /
   `manifest/`), e.g. made by Create Installer on Windows: give the
-  installer that folder. An update it carries in `WF5/` is installed after
+  installer that folder. An update it carries (e.g. in `WF5/`) is installed after
   it; `--no-image-updates` leaves it out.
 - Several images of one release (e.g. a Create Installer and a Browser
   download) are refused: give one.

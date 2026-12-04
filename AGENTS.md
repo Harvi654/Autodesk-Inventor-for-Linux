@@ -44,7 +44,8 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
   Installer download (`Create_Installer_*.exe`), for Inventor, its add-ons
   and later AutoCAD, Revit and others. The older inputs (Browser download,
   an unpacked image) keep working but are not shown first. Updates come
-  either with a new Create Installer (`WF5/`) or as Autodesk's separate
+  either with a new Create Installer (a folder in the image whose name
+  changes, e.g. `WF5/`, `GWB/`) or as Autodesk's separate
   `*_Update.exe`.
 - **Supported releases** (maintainer, 2026-11-16): the newest Inventor
   release (now 2027) is fully supported - Windows comparisons, update tests
