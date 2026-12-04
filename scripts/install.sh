@@ -5,7 +5,9 @@
 #
 #   DOWNLOAD  what Autodesk's "Browser download" gave you: the .exe file(s)
 #             (all parts, e.g. ..._db_001_002.exe ..._db_002_002.exe), or the
-#             folder they are in, or an already unpacked install image
+#             folder they are in, or an already unpacked install image, or
+#             a Create Installer download (Create_Installer_...exe): it is
+#             run under Wine to download and build the image first
 #   UPDATE    optional update downloads (e.g. Inventor_2026.4_Update.exe);
 #             the updates an image made with Autodesk's Create Installer
 #             carries (WF5/Inventor_<release>_Update.exe) are installed
@@ -65,7 +67,8 @@ while [ $# -gt 0 ]; do
         --no-desktop) NO_DESKTOP=1 ;;
         --no-image-updates) NO_IMAGE_UPDATES=1 ;;
         --accept-autodesk-terms) ACCEPT_TERMS=1 ;;
-        -h|--help) sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        # the header comment up to the log line, however long it grows
+        -h|--help) sed -n '2,/^# A log of everything/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) die "unknown option: $1 (see --help)" ;;
         *) ARGS+=("$1") ;;
     esac
@@ -85,7 +88,7 @@ if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ${#ARGS[
     years="$( { for a in "${ARGS[@]}"; do
                     if [ -d "$a" ]; then find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) -printf '%f\n'
                     else basename "$a"; fi
-                done | { grep -oiE '^Inventor(_Professional)?_20[0-9]{2}' || true; } | grep -oE '20[0-9]{2}' || true
+                done | { grep -oiE '^(Inventor(_Professional)?|Create_Installer_INV[A-Z]*)_20[0-9]{2}' || true; } | grep -oE '20[0-9]{2}' || true
                 for a in "${ARGS[@]}"; do
                     if [ -d "$a" ]; then release_of "$a"; fi
                 done
@@ -179,7 +182,7 @@ media_needed() {
             done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \))
         else
             name="$(download_group "$a")"
-            [ -f "$CACHE/$name/.unpacked" ] || return 0
+            [ -f "$CACHE/$name/.unpacked" ] || [ -f "$CACHE/$name/.complete" ] || return 0
         fi
     done
     return 1
@@ -223,7 +226,8 @@ else
 fi
 
 step "Looking at the downloads..."
-PRODUCT="" UPDATES=() EXES=()
+PRODUCT="" UPDATES=() EXES=() CREATE_INSTALLERS=()
+is_create_installer() { python3 -I "$COMMON_DIR/create_installer.py" is "$1"; }
 add_image() {
     local image="$1"
     if [ "$(kind_of "$image")" = product ]; then
@@ -245,10 +249,24 @@ for a in "${ARGS[@]}"; do
             continue
         fi
         # a folder with downloads in it
-        while IFS= read -r f; do EXES+=("$f"); done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) | sort)
+        while IFS= read -r f; do
+            if is_create_installer "$f"; then CREATE_INSTALLERS+=("$f"); else EXES+=("$f"); fi
+        done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) | sort)
+    elif is_create_installer "$a"; then
+        CREATE_INSTALLERS+=("$a")
     else
         EXES+=("$a")
     fi
+done
+# A Create Installer download is not the image itself: Autodesk's tool
+# downloads and builds it, under Wine in a prefix of its own
+# (scripts/lib/create_installer.py); a run that was stopped goes on from
+# what it downloaded.
+for f in "${CREATE_INSTALLERS[@]}"; do
+    info "Create Installer: $(basename "$f")"
+    img="$(python3 -I "$COMMON_DIR/create_installer.py" make "$f" "$CACHE/$(download_group "$f")")" ||
+        die "no install image from $(basename "$f") - see above; run the same command again to go on"
+    add_image "$img"
 done
 # group multi-part downloads (..._001_002, ..._002_002) and unpack each group
 declare -A DLGROUPS=()

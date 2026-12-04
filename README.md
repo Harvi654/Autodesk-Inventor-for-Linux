@@ -194,6 +194,12 @@ The folder then looks like this (its name does not matter):
   An image made with Autodesk's Create Installer that carries an update
   (`WF5/Inventor_2027.2_Update.exe`) gets that update installed after
   it, as on Windows; `--no-image-updates` leaves it out.
+- A **Create Installer** download (`Create_Installer_INVPROSA_2027_..._WIN64.exe`,
+  from the Autodesk account's "Custom Install") works too: the installer
+  runs it under Wine in a prefix of its own, which downloads the packages
+  and builds the image (10-30 minutes, about twice the image's size on
+  disk meanwhile, no window, no sign-in), then installs from it. Stopped
+  halfway, the same command goes on from what was downloaded.
 - The installer reads the version from the file names, or for an unpacked
   image from its manifests: 2026 goes to `~/.wine-inventor2026`, 2027 to
   `~/.wine-inventor2027`. Both can be installed side by side; one download

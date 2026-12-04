@@ -180,6 +180,13 @@ first, it would sit on parts that are still changing.
   "missing" entry, as `tools/golden-plan.py` reports them). A hash check
   needs a reference list, which users do not have; the planner check and
   the log line are what a user's machine can do.
+  *First version 2026-12-04:* `scripts/lib/create_installer.py` (`is`,
+  `make`), called by `install.sh` for a `Create_Installer_*.exe` given
+  directly or found in a download folder; the work folder is
+  `<cache>/<download name>/` (`prefix/`, `image/`, `incomplete/`,
+  `.complete`). Not yet: the graphical installer's download list, a
+  chosen folder for the image (it goes to the media cache), the disk
+  check counting the download cache and the image together.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
