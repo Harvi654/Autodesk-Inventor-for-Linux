@@ -125,6 +125,61 @@ first, it would sit on parts that are still changing.
   the download prefix, point that prefix's `Downloads` (image) and
   `C:\Autodesk` (download cache) at folders the user chose, wait for the
   command, check the image against its manifest, then install from it.
+  **Interrupted downloads** (maintainer's question, 2026-12-04). Known:
+  `AdOdisDeployTool` keeps what it downloaded in the download prefix's
+  `C:\Autodesk\WI\`, and a second run reuses it (2026-12-03: 9.7 GB not
+  downloaded again, the run took about 20 s instead of 4 min). Not
+  measured: what it does with a package cut off halfway, and what an
+  interruption during the last step ("Copy manifest files", writing the
+  image to `Downloads\Autodesk\`) leaves behind. So phase 2 does not trust
+  the tool's exit alone:
+  1. after an interruption the download prefix and `C:\Autodesk\WI` stay;
+     running the installer again runs the same tool again, which goes on
+     from its cache;
+  2. an image counts as finished only when the tool exited 0 **and** the
+     image passes its own manifest check (`tools/image-manifest.py`: every
+     file, size and hash); only then a "complete" mark is written next to
+     it;
+  3. an image folder without that mark is moved aside (not deleted, so it
+     can be looked at) and made again;
+  4. the download prefix, with its `.info` files (session data), is removed
+     only after success;
+  5. before writing the code, measure both cases: stop the tool while a
+     package downloads and while it writes the image, run it again, and
+     record what it does (manifest check of the result).
+
+  **Measured 2026-12-04** (Inventor Professional 2027 Create Installer,
+  winum-11.23-1, a new download prefix on the same disk; stopped with
+  `wineserver -k`, as a power cut would; each result compared file by
+  file with the image made on Windows, `tools/image-manifest.py`):
+  - `wine Create_Installer_....exe -q -l 2 -p <log folder>` returns exit 0
+    after about 2 minutes while the download goes on in the background:
+    the self-extractor starts `AdOdisDeployTool` and does not wait. The
+    installer has to wait for the prefix's processes (`wineserver -w`),
+    or run `AdOdisDeployTool.exe` itself with the **full path** of
+    `collection.xml` in `-m` (that call waits; with a bare file name it
+    fails at the end, see above). The exit code of the self-extractor
+    says nothing.
+  - The tool creates the target folder (`Downloads\Autodesk\<product
+    name>\`) at its start and builds the image there while it downloads,
+    first under `image\<image id>\` inside it. After an interruption
+    that folder stays half full (5.3 GB of 9.8 GB stopped while
+    downloading, 3.1 GB stopped while building) with the staging layout.
+  - Run again, it reuses its download cache (`C:\Autodesk\WI`; files
+    that were being written when it was stopped were not downloaded
+    again) and writes a **new** folder `<product name> (1)`, leaving the
+    half one as it is. Both times the new image was identical to the
+    Windows one (261 files), 7.5 min (download rest + build) and 6 min
+    (build only).
+  So phase 2 takes the folder this run created (the newest, compared with
+  a list made before the run), not the one with the expected name;
+  moves half folders aside; and counts an image as finished when the
+  run's own log says "The deployment image is created successfully",
+  `setup.xml` is at the image's top (no `image\` staging folder left), and
+  the installer's planner finds every package the manifests name (no
+  "missing" entry, as `tools/golden-plan.py` reports them). A hash check
+  needs a reference list, which users do not have; the planner check and
+  the log line are what a user's machine can do.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
