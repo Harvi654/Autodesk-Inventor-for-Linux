@@ -45,6 +45,13 @@ class InstallMedia(unittest.TestCase):
             capture_output=True, text=True, timeout=30,
         )
 
+    def test_prefix_without_a_value_reports_the_missing_folder(self):
+        result = subprocess.run(["bash", str(self.install), "--prefix"], env=self.env,
+                                capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--prefix needs a folder", result.stderr)
+        self.assertNotIn("unbound variable", result.stderr)
+
     def test_refuses_two_different_images_of_the_same_year(self):
         first = self.image(self.root / "first image")
         second = self.image(self.root / "second image")

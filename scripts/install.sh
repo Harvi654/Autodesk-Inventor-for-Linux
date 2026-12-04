@@ -53,7 +53,9 @@ PREFIX_GIVEN=0
 APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
-        --prefix) PREFIX="$2"; PREFIX_GIVEN=1; shift ;;
+        --prefix)
+            [ $# -ge 2 ] || die "--prefix needs a folder"
+            PREFIX="$2"; PREFIX_GIVEN=1; shift ;;
         --no-content) APP_OPTS+=(--no-content) ;;
         --no-trueview) APP_OPTS+=(--no-app dwgtrueview) ;;
         --no-electrical) APP_OPTS+=(--no-app aceinvaddin) ;;

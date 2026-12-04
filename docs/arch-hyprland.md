@@ -2087,6 +2087,9 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - Missing installer option value:** `install.sh --prefix`
+now asks for a folder. A command-line test checks the diagnostic.
+
 **2026-12-04 - GPU detection without pciutils:** phase 0 reads DRM vendor IDs
 when `lspci` cannot identify a GPU. That preserves the Vulkan package
 selection on Arch and the NVIDIA driver hint on Debian and Fedora.
