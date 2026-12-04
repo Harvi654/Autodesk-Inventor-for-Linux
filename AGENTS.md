@@ -192,6 +192,9 @@ problem is not added.
 ## Testing
 - `bash -n scripts/*.sh scripts/lib/*.sh`, `python3 -m py_compile`,
   `python3 -m unittest discover -s tests`.
+- Before a release: [docs/release-checklist.md](docs/release-checklist.md)
+  (fresh install, upgrade of a copy of the previous release's prefix,
+  golden plans); its results go into the release notes' "Checked".
 - Release/prefix logic can be tested with fake prefixes in a temporary `HOME`
   (a file `drive_c/Program Files/Autodesk/Inventor <year>/Bin/Inventor.exe`).
 - Wine and Inventor run on the maintainer's machine; ask for filtered logs

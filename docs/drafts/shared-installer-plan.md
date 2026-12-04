@@ -224,13 +224,24 @@ The maintainer takes items 1, 3 and 4 of section 5 of
      `configure.sh`; Inventor's prefix gets the same registry writes as
      before (tests), its base migration is unchanged; the AutoCAD and
      Revit `setup-prefix.sh` call `cfg_graphics` with `INV_PRODUCT` set;
-   - **Autodesk's terms before installing** (below);
-   - release checklist and golden plans for Inventor.
+   - **Autodesk's terms before installing** (below); *done 2026-12-03/04*
+     (#71, the question on the terminal itself #76);
+   - the image's language (*done 2026-12-04*, #80): package languages
+     first, else the languages `setup.xml` declares (Revit lists 14 and
+     keeps no trace of the download's language, so it asks); an explicit
+     `--lang` must be one of them;
+   - release checklist and golden plans for Inventor: golden plans #74,
+     checklist `docs/release-checklist.md` (2026-12-04).
 2. Product profiles, without changing what Inventor gets (proved by its
    golden plan and the tests).
 3. AutoCAD: profile, comparison with Windows in the offline VM, the gaps
    closed, then an AutoCAD release.
 4. Revit after that: it stops in DataIntegrity, which is Wine work first.
+   Found for its profile (2026-12-04, Czech Revit 2027 image): the image
+   carries its update in `1A2/Revit_2027_4_0.exe` (with `1A2/setup.xml`),
+   where an Inventor image has `WF5/Inventor_<release>_Update.exe`;
+   `image_updates` (PR #75) looks only for the Inventor name in `WF5/`, so
+   the update folder and file pattern belong in the product profile.
 
 ## Autodesk's terms before installing
 
