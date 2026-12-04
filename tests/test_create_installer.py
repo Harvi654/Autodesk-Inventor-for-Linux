@@ -228,6 +228,22 @@ class InstallShWiring(unittest.TestCase):
         self.assertIn('if is_create_installer "$f"; then CREATE_INSTALLERS+=("$f"); else EXES+=("$f"); fi', text)
         self.assertIn("Create_Installer_INV[A-Z]*)_20[0-9]{2}", text)
 
+    def test_media_dir_option(self):
+        # the home disk is often too small for twice the image's size
+        # (maintainer, 2026-12-04: 12 GB left on home during the first run)
+        with tempfile.TemporaryDirectory() as home:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
+            env.update(HOME=home, USER="tester")
+            r = subprocess.run(["bash", str(ROOT / "scripts" / "install.sh"), "--help"], env=env,
+                               capture_output=True, text=True, timeout=30)
+            self.assertIn("--media-dir DIR", r.stdout)
+            r = subprocess.run(["bash", str(ROOT / "scripts" / "install.sh"), "--media-dir"], env=env,
+                               capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("--media-dir needs a folder", r.stderr)
+        text = (ROOT / "scripts" / "install.sh").read_text()
+        self.assertIn('CACHE="$(realpath -m "${MEDIA_DIR:-${INV_MEDIA_DIR:-', text)
+
 
 if __name__ == "__main__":
     unittest.main()

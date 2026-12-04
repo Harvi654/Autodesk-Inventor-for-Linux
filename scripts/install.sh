@@ -36,6 +36,9 @@
 #   --skip-wine        don't install/check Wine
 #   --no-desktop       no app-launcher entry (e.g. for a test prefix)
 #   --no-image-updates leave out the updates the image carries in WF5/
+#   --media-dir DIR    where downloads are unpacked and Create Installer builds
+#                      its image (default ~/.cache/inventor-on-linux/media;
+#                      INV_MEDIA_DIR does the same) - a disk with room
 #   --accept-autodesk-terms  agree to Autodesk's terms without the question
 #                      (unattended runs); otherwise the installer asks once
 #
@@ -52,7 +55,7 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 _ORIG_ARGS=("$@")
 PREFIX="$INV_PREFIX"
 PREFIX_GIVEN=0
-APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
+MEDIA_DIR="" APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix)
@@ -66,6 +69,9 @@ while [ $# -gt 0 ]; do
         --skip-wine) SKIP_WINE=1 ;;
         --no-desktop) NO_DESKTOP=1 ;;
         --no-image-updates) NO_IMAGE_UPDATES=1 ;;
+        --media-dir)
+            [ $# -ge 2 ] || die "--media-dir needs a folder"
+            MEDIA_DIR="$2"; shift ;;
         --accept-autodesk-terms) ACCEPT_TERMS=1 ;;
         # the header comment up to the log line, however long it grows
         -h|--help) sed -n '2,/^# A log of everything/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -140,7 +146,10 @@ _STEPS=8
 if [ -n "${INV_GUI:-}" ]; then
     step() { _STEP=$((_STEP + 1)); printf '@@phase %d %d %s\n' "$_STEP" "$_STEPS" "$*"; printf '%s[%d/%d]%s %s\n' "$_B" "$_STEP" "$_STEPS" "$_N" "$*"; }
 fi
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media"
+# Unpacked downloads and the images Create Installer builds (about twice the
+# image's size while it runs): --media-dir / INV_MEDIA_DIR puts them on a disk
+# with room instead of the home folder.
+CACHE="$(realpath -m "${MEDIA_DIR:-${INV_MEDIA_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media}}")"
 
 . "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack, image_updates_to_add
 . "$COMMON_DIR/autodesk-terms.sh"   # autodesk_terms_gate
@@ -199,6 +208,7 @@ while IFS=$'\t' read -r disk_state disk_text; do
     else warn "$disk_text - not enough free space, the installation may stop partway (--no-content saves about $REQ_CONTENT_GB GB)"; fi
 done < <(inv_requirements disk "${disk_opts[@]}" || true)
 info "prefix:  $PREFIX"
+info "media:   $CACHE"
 info "log:     $LOG"
 # Autodesk's terms before anything is installed, as ODIS does (once per prefix)
 autodesk_terms_gate "$PREFIX" "$ACCEPT_TERMS" || exit 1

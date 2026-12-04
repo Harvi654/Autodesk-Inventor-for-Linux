@@ -185,7 +185,7 @@ first, it would sit on parts that are still changing.
   directly or found in a download folder; the work folder is
   `<cache>/<download name>/` (`prefix/`, `image/`, `incomplete/`,
   `.complete`). Not yet: the graphical installer's download list, a
-  chosen folder for the image (it goes to the media cache), the disk
+  chosen folder for the image (now `--media-dir`), the disk
   check counting the download cache and the image together.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:

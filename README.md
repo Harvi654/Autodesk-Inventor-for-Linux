@@ -199,7 +199,9 @@ The folder then looks like this (its name does not matter):
   runs it under Wine in a prefix of its own, which downloads the packages
   and builds the image (10-30 minutes, about twice the image's size on
   disk meanwhile, no window, no sign-in), then installs from it. Stopped
-  halfway, the same command goes on from what was downloaded.
+  halfway, the same command goes on from what was downloaded. With little
+  room in the home folder, put this work on another disk:
+  `--media-dir /path/with/room` (or `INV_MEDIA_DIR`).
 - The installer reads the version from the file names, or for an unpacked
   image from its manifests: 2026 goes to `~/.wine-inventor2026`, 2027 to
   `~/.wine-inventor2027`. Both can be installed side by side; one download
