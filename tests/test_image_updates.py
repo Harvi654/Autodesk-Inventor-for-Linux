@@ -76,6 +76,12 @@ class ImageUpdates(unittest.TestCase):
         out, err = self.run_sh('image_updates_to_add "$1"', self.image)
         self.assertEqual(out, [])
         self.assertEqual(err, "")
+        # install.sh runs with set -E and an ERR trap: a missing WF5/ must not
+        # end as "installation stopped at line 31: sort -V" (VM test, 2026-12-05)
+        out, err = self.run_sh('trap \'echo "ERR at $LINENO" >&2\' ERR; set -E; '
+                               'mapfile -t U < <(image_updates "$1"); echo "${#U[@]}"', self.image)
+        self.assertEqual(out, ["0"])
+        self.assertNotIn("ERR at", err)
 
     def test_update_in_the_image_is_unpacked_and_added(self):
         self.wf5("Inventor_2027.2_Update.exe")
