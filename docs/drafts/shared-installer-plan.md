@@ -125,6 +125,28 @@ first, it would sit on parts that are still changing.
   the download prefix, point that prefix's `Downloads` (image) and
   `C:\Autodesk` (download cache) at folders the user chose, wait for the
   command, check the image against its manifest, then install from it.
+  **Interrupted downloads** (maintainer's question, 2026-12-04). Known:
+  `AdOdisDeployTool` keeps what it downloaded in the download prefix's
+  `C:\Autodesk\WI\`, and a second run reuses it (2026-12-03: 9.7 GB not
+  downloaded again, the run took about 20 s instead of 4 min). Not
+  measured: what it does with a package cut off halfway, and what an
+  interruption during the last step ("Copy manifest files", writing the
+  image to `Downloads\Autodesk\`) leaves behind. So phase 2 does not trust
+  the tool's exit alone:
+  1. after an interruption the download prefix and `C:\Autodesk\WI` stay;
+     running the installer again runs the same tool again, which goes on
+     from its cache;
+  2. an image counts as finished only when the tool exited 0 **and** the
+     image passes its own manifest check (`tools/image-manifest.py`: every
+     file, size and hash); only then a "complete" mark is written next to
+     it;
+  3. an image folder without that mark is moved aside (not deleted, so it
+     can be looked at) and made again;
+  4. the download prefix, with its `.info` files (session data), is removed
+     only after success;
+  5. before writing the code, measure both cases: stop the tool while a
+     package downloads and while it writes the image, run it again, and
+     record what it does (manifest check of the result).
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
