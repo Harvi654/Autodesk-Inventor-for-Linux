@@ -219,6 +219,11 @@ The maintainer takes items 1, 3 and 4 of section 5 of
      and AutoCAD bring no `d3dcompiler_47.dll` and need
      `native,builtin`, otherwise Revit does not start at all (`c0000135`,
      Revit notes 2026-11-26);
+     *done 2026-12-04:* `scripts/profiles/{inventor,autocad,revit}.json`
+     (schema 1), `scripts/lib/profile.py`, `cfg_graphics` in
+     `configure.sh`; Inventor's prefix gets the same registry writes as
+     before (tests), its base migration is unchanged; the AutoCAD and
+     Revit `setup-prefix.sh` call `cfg_graphics` with `INV_PRODUCT` set;
    - **Autodesk's terms before installing** (below);
    - release checklist and golden plans for Inventor.
 2. Product profiles, without changing what Inventor gets (proved by its

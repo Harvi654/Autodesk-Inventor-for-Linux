@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "product": "autocad",
+  "name": "Autodesk AutoCAD",
+  "graphics": {
+    "dxvk": false,
+    "vkd3d_proton": false,
+    "d3dcompiler_47": "native,builtin"
+  },
+  "notes": {
+    "graphics": "Wine's own Direct3D: with DXVK AutoCAD's overlays disappear, vkd3d-proton crashes orbit (AutoCAD notes 2026-11-17). AutoCAD brings no d3dcompiler_47.dll in a searched folder: native,builtin."
+  }
+}

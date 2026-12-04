@@ -682,11 +682,25 @@ vkd3d_label() {
     esac
 }
 
+# --- product profiles ----------------------------------------------------------
+# What the shared core does for each product: scripts/profiles/<product>.json,
+# read by profile.py (the shell never parses JSON). INV_PRODUCT chooses the
+# profile; the AutoCAD and Revit scripts set it, Inventor is the default.
+INV_PRODUCT="${INV_PRODUCT:-inventor}"
+profile_load() {   # sets PROFILE_PRODUCT, PROFILE_NAME, PROFILE_DXVK, PROFILE_VKD3D, PROFILE_D3DCOMPILER
+    local out
+    out="$(python3 -I "$COMMON_DIR/profile.py" shell "$INV_PRODUCT")" ||
+        { err "no usable product profile for INV_PRODUCT=$INV_PRODUCT (scripts/profiles/)"; return 1; }
+    eval "$out"
+}
+
 # Download (once, cached in DOWNLOAD_DIR), verify, and copy DXVK into the prefix.
+# d3dcompiler_47: native as in the original setup (Inventor brings the DLL),
+# or what the product's profile says (cfg_graphics sets PROFILE_D3DCOMPILER).
 install_dxvk() {
     if [ "$INV_DXVK" = none ]; then
-        # Not DXVK's: Inventor's own d3dcompiler_47, as in the original setup.
-        wine_reg_add 'HKCU\Software\Wine\DllOverrides' /v d3dcompiler_47 /t REG_SZ /d native
+        # Not DXVK's: the product's own d3dcompiler_47, as in the original setup.
+        wine_reg_add 'HKCU\Software\Wine\DllOverrides' /v d3dcompiler_47 /t REG_SZ /d "${PROFILE_D3DCOMPILER:-native}"
         info "DXVK not installed in the prefix (INV_DXVK=none)"
         return 0
     fi
@@ -715,10 +729,11 @@ install_dxvk() {
         done
         rm -rf "$tmp"
     fi
-    # native = load DXVK's DLLs instead of Wine's wined3d; d3dcompiler_47 as in the original setup
-    for d in "${DXVK_DLLS[@]}" d3dcompiler_47; do
+    # native = load DXVK's DLLs instead of Wine's wined3d; d3dcompiler_47 as above
+    for d in "${DXVK_DLLS[@]}"; do
         wine_reg_add 'HKCU\Software\Wine\DllOverrides' /v "$d" /t REG_SZ /d native
     done
+    wine_reg_add 'HKCU\Software\Wine\DllOverrides' /v d3dcompiler_47 /t REG_SZ /d "${PROFILE_D3DCOMPILER:-native}"
 }
 
 # Same for vkd3d-proton (Direct3D 12). INV_VKD3D=off: Wine's builtin d3d12 again.

@@ -141,3 +141,31 @@ cfg_current_link() {
     ln -s "$ver${sub:+/$sub}" "$base/$name"
     ok "$(basename "$base")/$name -> $ver${sub:+/$sub}"
 }
+
+# Direct3D as the product's profile says (scripts/profiles/<product>.json):
+# DXVK and vkd3d-proton (INV_DXVK / INV_VKD3D still choose pinned, system
+# or none), or Wine's own Direct3D with their overrides removed, so a prefix
+# that had them goes back to Wine's; d3dcompiler_47 native or
+# native,builtin. Inventor's base migration (0001) calls install_dxvk and
+# install_vkd3d directly, which is the same as its profile.
+cfg_graphics() {
+    local d
+    profile_load || return 1
+    if [ "$PROFILE_DXVK" = 1 ]; then
+        install_dxvk
+    else
+        for d in "${DXVK_DLLS[@]}"; do
+            wine_q reg delete 'HKCU\Software\Wine\DllOverrides' /v "$d" /f || true
+        done
+        wine_reg_add 'HKCU\Software\Wine\DllOverrides' /v d3dcompiler_47 /t REG_SZ /d "$PROFILE_D3DCOMPILER"
+        info "Wine's own Direct3D 8-11 ($PROFILE_NAME profile), d3dcompiler_47 $PROFILE_D3DCOMPILER"
+    fi
+    if [ "$PROFILE_VKD3D" = 1 ]; then
+        install_vkd3d
+    else
+        for d in "${VKD3D_DLLS[@]}"; do
+            wine_q reg delete 'HKCU\Software\Wine\DllOverrides' /v "$d" /f || true
+        done
+        info "Wine's own Direct3D 12 ($PROFILE_NAME profile)"
+    fi
+}

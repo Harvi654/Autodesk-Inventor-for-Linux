@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "product": "revit",
+  "name": "Autodesk Revit",
+  "graphics": {
+    "dxvk": false,
+    "vkd3d_proton": false,
+    "d3dcompiler_47": "native,builtin"
+  },
+  "notes": {
+    "graphics": "No DXVK: it has no D3D11 class linkage and no WARP, which Revit needs. Revit brings no d3dcompiler_47.dll: with native only it does not start (c0000135, Revit notes 2026-11-26)."
+  }
+}
