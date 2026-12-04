@@ -146,6 +146,46 @@ changes, as with the winum candidates.
 **Fonts and text rendering** are a separate workstream (section "Fonts"
 below), as they concern every product.
 
+## Python and product profiles (decided 2026-12-04)
+
+The maintainer takes items 1, 3 and 4 of section 5 of
+[review-2026-11-29.md](review-2026-11-29.md) into this plan, in this form:
+
+- **Gradual, not a rewrite.** The installation core was just proven end to
+  end (phase-1 test, 2026-12-03: clean install, upgrade of a copy of an old
+  prefix, the image's own update); a rewrite in one go would throw that
+  away, and the golden plans and upgrade tests could no longer say what
+  broke. New core code is written in Python; Bash code moves when it is
+  touched anyway.
+- **Order:**
+  1. **Product profiles as data** (phase 1, now): `scripts/profiles/<product>.json`
+     with a schema version, read by a small Python module; the shell asks
+     it for values. JSON, not TOML: Python's `tomllib` is missing before
+     3.11 (Ubuntu 22.04), and the installer adds no pip packages. The
+     first user is the graphics step (DXVK, vkd3d-proton, `d3dcompiler_47`
+     per product).
+  2. **One orchestrator in Python** (with phase 2): a new entry point takes
+     over the eight steps of `install.sh` one at a time, starting with the
+     new layer "get the image" (Create Installer); `install.sh` stays as a
+     thin entry point with the same options. Each step that moves passes
+     the golden plans, a clean install, the upgrade of a prefix copy and
+     an update, as in the phase-1 test.
+  3. **JSON events** (phase 4) come from that orchestrator; the GUI only
+     shows them.
+- **Stays in Bash** until it is touched: the numbered migrations (each a
+  proven file, never edited), the launchers, `finish-install.sh`.
+- **Standard library only**: no pip dependencies (Nix build, distribution
+  packages).
+- **Directory split** (`core/`, `products/<product>/`, review item 1) waits
+  for phase 5, when AutoCAD uses the core: done now it would move paths
+  that the Nix filesets (`nix/inventor.nix`), the AutoCAD and Revit
+  repositories (`INVENTOR_DIR`) and the docs refer to. New files are
+  placed so that the split stays a `git mv`: profiles in
+  `scripts/profiles/`, product-neutral Python in `scripts/lib/`.
+- **Interfaces** (review item 2): the profile schema is versioned from
+  the start (`"schema": 1`); the CLI and the event schema get versions
+  when the orchestrator and the events exist.
+
 ## Safety net
 
 1. **Release checklist per product:** a fresh install from the image; an
