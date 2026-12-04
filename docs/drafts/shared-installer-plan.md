@@ -147,6 +147,39 @@ first, it would sit on parts that are still changing.
   5. before writing the code, measure both cases: stop the tool while a
      package downloads and while it writes the image, run it again, and
      record what it does (manifest check of the result).
+
+  **Measured 2026-12-04** (Inventor Professional 2027 Create Installer,
+  winum-11.23-1, a new download prefix on the same disk; stopped with
+  `wineserver -k`, as a power cut would; each result compared file by
+  file with the image made on Windows, `tools/image-manifest.py`):
+  - `wine Create_Installer_....exe -q -l 2 -p <log folder>` returns exit 0
+    after about 2 minutes while the download goes on in the background:
+    the self-extractor starts `AdOdisDeployTool` and does not wait. The
+    installer has to wait for the prefix's processes (`wineserver -w`),
+    or run `AdOdisDeployTool.exe` itself with the **full path** of
+    `collection.xml` in `-m` (that call waits; with a bare file name it
+    fails at the end, see above). The exit code of the self-extractor
+    says nothing.
+  - The tool creates the target folder (`Downloads\Autodesk\<product
+    name>\`) at its start and builds the image there while it downloads,
+    first under `image\<image id>\` inside it. After an interruption
+    that folder stays half full (5.3 GB of 9.8 GB stopped while
+    downloading, 3.1 GB stopped while building) with the staging layout.
+  - Run again, it reuses its download cache (`C:\Autodesk\WI`; files
+    that were being written when it was stopped were not downloaded
+    again) and writes a **new** folder `<product name> (1)`, leaving the
+    half one as it is. Both times the new image was identical to the
+    Windows one (261 files), 7.5 min (download rest + build) and 6 min
+    (build only).
+  So phase 2 takes the folder this run created (the newest, compared with
+  a list made before the run), not the one with the expected name;
+  moves half folders aside; and counts an image as finished when the
+  run's own log says "The deployment image is created successfully",
+  `setup.xml` is at the image's top (no `image\` staging folder left), and
+  the installer's planner finds every package the manifests name (no
+  "missing" entry, as `tools/golden-plan.py` reports them). A hash check
+  needs a reference list, which users do not have; the planner check and
+  the log line are what a user's machine can do.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
