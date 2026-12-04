@@ -107,6 +107,24 @@ first, it would sit on parts that are still changing.
   chooses, checks it against its manifest (`tools/image-manifest.py`),
   installs; the update is unpacked next to the image, not into
   `~/.cache`.
+  Research for phase 2 (2026-12-03, `Create_Installer_NINCAD_2027_English_WIN64.exe`,
+  winum-11.23-1, a throwaway download prefix): the Create Installer is a
+  7-Zip self-extractor around Autodesk's `AdOdisDeployTool` 2.22.0.5,
+  whose `-h` lists `-q`/`--quiet` (silent mode), `-p` (log folder),
+  `-l` (log level), `-r` (retry) and `-m` (collection.xml). The archive
+  carries the image's manifests (`setup.xml`, `manifest/`, `pkg.*.xml`)
+  and a `collection.xml` with `<DeploymentImagePath>C:\Autodesk\</DeploymentImagePath>`.
+  `wine Create_Installer_....exe -q -l 2 -p 'C:\odis-quiet.log'` showed no
+  window and returned exit 0 when its log said "The deployment image is
+  created successfully" (60 s here); the packages are downloaded into
+  `C:\Autodesk\WI\<number>\` (with ODIS `.info` files, which may hold
+  session data and are never published), and the finished image (2.4 GB,
+  `setup.xml` at its top) is written to
+  `%USERPROFILE%\Downloads\Autodesk\<product name>\` of the download
+  prefix. So phase 2 needs no window handling: run the tool with `-q` in
+  the download prefix, point that prefix's `Downloads` (image) and
+  `C:\Autodesk` (download cache) at folders the user chose, wait for the
+  command, check the image against its manifest, then install from it.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
