@@ -1947,12 +1947,15 @@ def main():
                  "(e.g. a prefix copied from Windows) - move it away or choose another --prefix" % prefix)
     lang_file = os.path.join(prefix, ".odis-language")
     langs = odis.image_languages(a.image)
+    language_list = "the download has language packages for"
+    if kind == "product" and not langs:
+        langs = odis.setup_languages(a.image)
+        language_list = "the download declares languages"
     if a.lang is not None:
-        # A product with no separate language packages has the English base.
-        available = langs or (["en-US"] if kind == "product" else [])
-        if available and a.lang not in available:
-            sys.exit("the download has language packages for %s - not for %s"
-                     % (", ".join(available), a.lang))
+        if kind == "product" and not langs:
+            sys.exit("the download declares no languages - omit --lang or INV_LANG to use en-US")
+        if langs and a.lang not in langs:
+            sys.exit("%s %s - not for %s" % (language_list, ", ".join(langs), a.lang))
     else:
         a.lang = odis.choose_language(langs)
         how = "from the download" if langs else "no language packages, default"
@@ -1969,8 +1972,8 @@ def main():
             elif "en-US" in langs:
                 a.lang, how = "en-US", "default; the download has %s" % ", ".join(langs)
         if a.lang is None:
-            sys.exit("the download has language packages for %s - say which one: --lang <language> "
-                     "(INV_LANG=<language> for install.sh)" % ", ".join(langs))
+            sys.exit("%s %s - say which one: --lang <language> (INV_LANG=<language> for install.sh)"
+                     % (language_list, ", ".join(langs)))
         print("    language: %s (%s)" % (a.lang, how))
     Installer(a).main()
     # remembered for the updates, which may carry every language

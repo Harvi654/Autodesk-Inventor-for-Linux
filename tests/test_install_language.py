@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from image_fixture import ROOT, app_xml, package_xml, write
+from image_fixture import NS, ROOT, app_xml, package_xml, write
 
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 import odis  # noqa: E402
@@ -81,8 +81,11 @@ class InstallLanguage(unittest.TestCase):
                                    "INV_LOGDIR": str(self.tmp / "logs")})
 
     def test_installer_uses_the_downloads_language(self):
-        r = self.run_installer(self.image("es2", ["es-ES"]))
-        self.assertIn("language: es-ES (from the download)", r.stdout + r.stderr)
+        img = self.image("es2", ["es-ES"])
+        write(img, "setup.xml", '<Setup><Languages><Language langId="en-US"/></Languages></Setup>')
+        r = self.run_installer(img)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("language: es-ES (from the download)", r.stdout)
 
     def test_supported_explicit_language(self):
         r = self.run_installer(self.image("multi", ["en-US", "es-ES"]), "--lang", "es-ES")
@@ -90,7 +93,7 @@ class InstallLanguage(unittest.TestCase):
         self.assertIn("Inventor Private Localization es-ES", r.stdout)
 
     def test_product_rejects_an_explicit_language_with_no_packages(self):
-        for langs, available in ((["es-ES"], "es-ES"), (["en-US", "es-ES"], "en-US, es-ES"), ([], "en-US")):
+        for langs, available in ((["es-ES"], "es-ES"), (["en-US", "es-ES"], "en-US, es-ES")):
             with self.subTest(langs=langs):
                 r = self.run_installer(self.image(available, langs), "--lang", "de-DE")
                 self.assertEqual(r.returncode, 1)
@@ -104,6 +107,41 @@ class InstallLanguage(unittest.TestCase):
                 self.assertEqual(r.returncode, 1)
                 self.assertIn(f"the download has language packages for {first}, es-ES - say which one: --lang",
                               r.stderr)
+
+    def test_revit_uses_setup_languages_when_there_are_no_language_packages(self):
+        image = self.tmp / "revit"
+        write(image, "manifest/app.RVT.xml", app_xml("Revit", [("RVT", "x64/RVT/pkg.rvt.xml", "core")]))
+        write(image, "x64/RVT/pkg.rvt.xml", package_xml("Revit", "msi", "x64/RVT/revit.msi",
+                                                       params="TRANSFORMS=:%LANGUAGE_CODE%.mst;:all.mst"))
+        write(image, "x64/RVT/revit.msi", b"")
+        write(image, "setup.xml", f'<Setup xmlns="{NS}"><Languages><Language langId="en-US"/>'
+                                  '<Language langId="cs-CZ"/></Languages></Setup>')
+        self.assertEqual(odis.image_languages(image), [])
+        r = self.run_installer(str(image))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("the download declares languages cs-CZ, en-US - say which one: --lang", r.stderr)
+        r = self.run_installer(str(image), "--lang", "cs-CZ")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("TRANSFORMS=:cs-CZ.mst;:all.mst", r.stdout)
+        r = self.run_installer(str(image), "--lang", "de-DE")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("the download declares languages cs-CZ, en-US - not for de-DE", r.stderr)
+
+    def test_product_with_one_setup_language_uses_it(self):
+        img = self.image("setup-only", [])
+        write(img, "setup.xml", '<Setup><Languages><Language langId="cs-CZ"/></Languages></Setup>')
+        r = self.run_installer(img)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("language: cs-CZ (from the download)", r.stdout)
+
+    def test_product_without_language_metadata_defaults_to_english(self):
+        img = self.image("no-metadata", [])
+        r = self.run_installer(img)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("language: en-US", r.stdout)
+        r = self.run_installer(img, "--lang", "cs-CZ")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("the download declares no languages", r.stderr)
 
     def test_update_with_several_languages_uses_the_installed_one(self):
         r = self.run_installer(self.update(["en-US", "es-ES"], remembered="es-ES"))
