@@ -618,6 +618,21 @@ def image_languages(root):
     return sorted({why.split()[1] for _, why in skipped if why.startswith("language ")})
 
 
+def setup_languages(root):
+    """Language IDs declared by the product image's top-level setup.xml."""
+    try:
+        tree = ET.parse(os.path.join(root, "setup.xml"))
+    except (OSError, ET.ParseError):
+        return []
+    langs = set()
+    for element in tree.iter():
+        if _local(element.tag) == "language":
+            lang = _attr(element, "langId")
+            if lang and LOCALE.fullmatch(lang):
+                langs.add(lang)
+    return sorted(langs)
+
+
 def choose_language(langs):
     """The installation language for these package languages: the only one,
     en-US when there are none, None when there are several (then the user

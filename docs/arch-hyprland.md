@@ -2087,6 +2087,18 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - Explicit language selection for product images:** the installer
+uses the product's package languages when present. Revit 2027 media can lack
+those packages while declaring its supported languages in `setup.xml`.
+In that case the installer reads the top-level `Language langId` entries.
+One language is selected automatically. Several require `--lang` (or
+`INV_LANG` with `install.sh`), even if English is listed. An explicit
+choice must be in the resulting list. With neither source available,
+omitting the option selects English. Updates still use the remembered
+product language when offered, then English for multilingual bundles,
+and accept an explicit choice when the bundle has no language packages.
+Synthetic images cover the cases in `tests/test_install_language.py`.
+
 **2026-12-03 - Full Windows installer exit codes:** the 2027.2 update's
 .NET Desktop Runtime downgrade (1638) used to show as a failure (102).
 The Wine wrapper now records the full code. A synthetic winum run
