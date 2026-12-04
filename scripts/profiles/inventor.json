@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "product": "inventor",
+  "name": "Autodesk Inventor",
+  "graphics": {
+    "dxvk": true,
+    "vkd3d_proton": true,
+    "d3dcompiler_47": "native"
+  },
+  "notes": {
+    "graphics": "Inventor 2027 draws with DirectX 12 (vkd3d-proton) or 11 (DXVK); its Bin brings d3dcompiler_47.dll, so native only."
+  }
+}
