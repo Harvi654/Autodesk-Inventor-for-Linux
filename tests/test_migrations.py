@@ -1030,14 +1030,22 @@ class Migrations(unittest.TestCase):
         # a wineserver started by a step outlives the run; it must not keep
         # the prefix locked for the next start
         p = self.prefix(runtime="winum")
-        mdir = self.fake_migrations("migs-bg", **{"0002_bg": 'MIG_DESC="bg"\nmig_apply() { setsid sleep 30 >/dev/null 2>&1 < /dev/null & }\n',
+        mdir = self.fake_migrations("migs-bg", **{"0002_bg": 'MIG_DESC="bg"\nmig_apply() { setsid sleep 30 >/dev/null 2>&1 < /dev/null & echo $! > "$WINEPREFIX/bg.pid"; }\n',
                                                      "0003_y": 'MIG_DESC="y"\nMIG_OPTIONAL=1\nmig_apply() { touch "$WINEPREFIX/y-done"; }\n'})
         out = self.migrate(p, INV_MIG_DIR=str(mdir))
-        self.addCleanup(subprocess.run, ["pkill", "-f", "^sleep 30$"])
+        self.addCleanup(self.kill_pid_file, p / "bg.pid")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         out = self.migrate(p, "--run", "0003", INV_MIG_DIR=str(mdir))
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((p / "y-done").exists())
+
+    @staticmethod
+    def kill_pid_file(f):
+        # no pkill: the Nix build sandbox does not have it
+        try:
+            os.kill(int(f.read_text()), 9)
+        except (OSError, ValueError):
+            pass
 
     def test_put_off_step_whose_backup_cannot_be_restored_fails(self):
         p = self.prefix(runtime="winum")
