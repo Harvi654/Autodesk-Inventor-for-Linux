@@ -64,9 +64,9 @@ mig_done() { [ -n "$(mig_state_get "done.$1")" ]; }
 
 # A prefix installed before migrations existed has no state: finish-install.sh
 # ran its whole setup, which is step 0001. Record that, nothing else.
+mig_would_adopt() { [ ! -f "$(mig_state_file)" ] && [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ]; }
 mig_adopt() {
-    [ -f "$(mig_state_file)" ] && return 0
-    [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ] || return 0
+    mig_would_adopt || return 0
     # Record adoption before run_migrations initializes the schema. A schema-only
     # state file would make the next run skip adoption after an interrupted write.
     mig_state_set "done.0001-base-setup" "$(date -u +%Y-%m-%dT%H:%M:%SZ) adopted (installed before migrations)" ||
@@ -203,7 +203,13 @@ mig_run_one() {   # FILE [force] - 0 done or put off, 1 failed (prefix restored)
         # the step cannot run now (e.g. a download while offline): the prefix
         # as it was, not recorded as done, Inventor still starts; the next
         # automatic run tries again after MIG_DEFER_HOURS
-        if [ "$backup" != none ]; then mig_restore "$id" >/dev/null || true; fi
+        # recorded as put off only when the prefix is back as it was: a
+        # backup that cannot be put back is a failed step
+        if [ "$backup" != none ] && ! mig_restore "$id" >/dev/null; then
+            err "$id was put off, but what it changed could not be put back from $(mig_state_dir)/backup/$id" \
+                "- the prefix may be half changed; restore that backup or reinstall"
+            return 1
+        fi
         mig_state_set "deferred.$id" "$(date +%s)" || return 1
         warn "$id put off: it cannot be done now - Inventor starts without it; tried again after" \
              "$MIG_DEFER_HOURS h, or now with: bash scripts/migrate-prefix.sh --run $id"
@@ -227,8 +233,41 @@ mig_run_one() {   # FILE [force] - 0 done or put off, 1 failed (prefix restored)
 # run_migrations [--with-base] [--dry-run] [ID...]
 #   no ID: every pending, non-optional step; --with-base also runs 0001 again
 #   (finish-install.sh); ID: run exactly those (also optional or done ones)
+#   --dry-run: only say what would happen; writes nothing, not even the
+#   adoption of a prefix from before migrations
+# Returns 0, 1 (a step failed or the prefix is busy), or MIG_LOCKED when
+# another run of the migrations holds this prefix (a second launcher, or
+# migrate-prefix.sh while the launcher migrates).
+MIG_LOCKED=3
 run_migrations() {
-    local with_base=0 dry=0 ids=() f id todo=()
+    local a dry=0
+    for a in "$@"; do [ "$a" = --dry-run ] && dry=1; done
+    if [ "$dry" = 1 ]; then _run_migrations "$@"; return; fi
+    # One run at a time per prefix. flock holds the lock in its own process
+    # for the whole run (also when it fails) and does not hand the lock's
+    # file descriptor on (-o): a wineserver started by a step outlives the
+    # run and would otherwise keep the prefix locked. The run itself is a
+    # new bash with the INV_* settings, like each step (mig_exec); without
+    # errexit, as when it ran inside the callers' `||` (each step still has
+    # it, in mig_exec).
+    mkdir -p "$(mig_state_dir)" || return 1
+    for _v in $(compgen -v INV_); do export "${_v?}"; done
+    export INV_PREFIX="$WINEPREFIX" INV_LOGDIR="$LOGDIR" MIG_DEFER_HOURS _STEPS _INV_PARENT_STEP="${_STEP:-0}"
+    local rc=0
+    flock -n -o -E "$MIG_LOCKED" "$(mig_state_dir)/migrations.lock" bash -uo pipefail -c '
+        source "$0/common.sh"
+        _STEP="$_INV_PARENT_STEP"
+        source "$0/configure.sh"
+        source "$0/migrations.sh"
+        _run_migrations "$@"' "$COMMON_DIR" "$@" || rc=$?
+    if [ "$rc" -eq "$MIG_LOCKED" ]; then
+        err "the migrations are already running for $WINEPREFIX (another window) - wait for them to finish, then start again"
+    fi
+    return "$rc"
+}
+
+_run_migrations() {
+    local with_base=0 dry=0 ids=() f id todo=() adopt=0
     while [ $# -gt 0 ]; do
         case "$1" in
             --with-base) with_base=1 ;;
@@ -243,8 +282,13 @@ run_migrations() {
         return 1
     fi
     # finish-install.sh (--with-base) sets up the prefix now: nothing to adopt
-    if [ "$with_base" != 1 ]; then mig_adopt || return 1; fi
-    mig_state_set schema 1 || return 1
+    if [ "$with_base" != 1 ] && mig_would_adopt; then adopt=1; fi
+    if [ "$dry" = 1 ]; then
+        [ "$adopt" = 1 ] && info "would record the prefix (from before migrations) as having the base setup (0001)"
+    else
+        if [ "$adopt" = 1 ]; then mig_adopt || return 1; fi
+        mig_state_set schema 1 || return 1
+    fi
     if [ ${#ids[@]} -gt 0 ]; then
         for id in "${ids[@]}"; do
             f="$MIG_DIR/$id.sh"
@@ -257,6 +301,7 @@ run_migrations() {
             id="$(mig_id "$f")"
             if [ "$with_base" = 1 ] && [ "$id" = 0001-base-setup ]; then todo+=("$f"); continue; fi
             if mig_done "$id" || mig_is_optional "$f"; then continue; fi
+            if [ "$adopt" = 1 ] && [ "$dry" = 1 ] && [ "$id" = 0001-base-setup ]; then continue; fi
             if mig_deferred_recently "$id"; then
                 info "$id: put off earlier (cannot be done now) - not tried again yet"
                 continue

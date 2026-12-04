@@ -983,6 +983,75 @@ class Migrations(unittest.TestCase):
         self.assertEqual((p / "user.reg").read_text(), before)
         self.assertNotIn("done.0002-half", self.state(p))
 
+    # --- run safety (script review 2026-12-04, items 2-4) ------------------
+    def fake_migrations(self, name, **steps):
+        mdir = Path(self.tmp.name) / name
+        mdir.mkdir()
+        (mdir / "0001-base-setup.sh").write_text('MIG_DESC="base"\nmig_apply() { :; }\n')
+        for fname, text in steps.items():
+            (mdir / (fname.replace("_", "-") + ".sh")).write_text(text)
+        return mdir
+
+    def test_dry_run_writes_nothing(self):
+        # a prefix from before migrations: the dry run says it would adopt
+        # it, but records nothing
+        p = self.prefix(runtime="winum")
+        mdir = self.fake_migrations("migs-dry", **{"0002_x": 'MIG_DESC="x"\nmig_apply() { touch "$WINEPREFIX/x-done"; }\n'})
+        out = self.migrate(p, "--dry-run", INV_MIG_DIR=str(mdir))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("would record the prefix (from before migrations) as having the base setup (0001)", out.stdout)
+        self.assertIn("would run 0002-x: x", out.stdout)
+        self.assertNotIn("would run 0001", out.stdout)
+        self.assertFalse((p / ".inventor-on-linux").exists())
+        self.assertFalse((p / "x-done").exists())
+
+    def test_second_run_while_one_runs_is_refused(self):
+        p = self.prefix(runtime="winum")
+        mdir = self.fake_migrations("migs-lock", **{"0002_x": 'MIG_DESC="x"\nmig_apply() { touch "$WINEPREFIX/x-done"; }\n'})
+        (p / ".inventor-on-linux").mkdir()
+        lock = p / ".inventor-on-linux" / "migrations.lock"
+        holder = subprocess.Popen(["flock", str(lock), "sleep", "30"])
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)
+        for _ in range(50):
+            if subprocess.run(["flock", "-n", str(lock), "true"]).returncode != 0:
+                break
+            time.sleep(0.1)
+        out = self.migrate(p, INV_MIG_DIR=str(mdir))
+        self.assertEqual(out.returncode, 3, out.stdout + out.stderr)
+        self.assertIn("the migrations are already running for", out.stderr)
+        self.assertFalse((p / "x-done").exists())
+        self.assertNotIn("done.0002-x", self.state(p))
+        # the launcher says so instead of "updating the prefix stopped"
+        launcher = (ROOT / "scripts" / "launch-inventor.sh").read_text()
+        self.assertIn('if [ "$mig_rc" -eq "$MIG_LOCKED" ]; then', launcher)
+
+    def test_lock_is_not_kept_by_a_process_a_step_leaves(self):
+        # a wineserver started by a step outlives the run; it must not keep
+        # the prefix locked for the next start
+        p = self.prefix(runtime="winum")
+        mdir = self.fake_migrations("migs-bg", **{"0002_bg": 'MIG_DESC="bg"\nmig_apply() { setsid sleep 30 >/dev/null 2>&1 < /dev/null & }\n',
+                                                     "0003_y": 'MIG_DESC="y"\nMIG_OPTIONAL=1\nmig_apply() { touch "$WINEPREFIX/y-done"; }\n'})
+        out = self.migrate(p, INV_MIG_DIR=str(mdir))
+        self.addCleanup(subprocess.run, ["pkill", "-f", "^sleep 30$"])
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        out = self.migrate(p, "--run", "0003", INV_MIG_DIR=str(mdir))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((p / "y-done").exists())
+
+    def test_put_off_step_whose_backup_cannot_be_restored_fails(self):
+        p = self.prefix(runtime="winum")
+        mdir = self.fake_migrations("migs-defer", **{"0002_half": (
+            'MIG_DESC="half"\nMIG_BACKUP="none-such-dir/file"\n'
+            'mig_apply() { echo half >> "$WINEPREFIX/user.reg"; rm -rf "$WINEPREFIX/.inventor-on-linux/backup/0002-half"; return 75; }\n')})
+        out = self.migrate(p, INV_MIG_DIR=str(mdir))
+        self.assertNotEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("0002-half was put off, but what it changed could not be put back from", out.stderr)
+        self.assertIn("backup/0002-half", out.stderr)
+        st = self.state(p)
+        self.assertNotIn("deferred.0002-half", st)
+        self.assertNotIn("done.0002-half", st)
+
     def test_all_installed_prefixes(self):
         a = self.prefix(".wine-inventor2026", 2026, runtime="winum")
         b = self.prefix(".wine-inventor2027", 2027, runtime="winum")

@@ -44,7 +44,16 @@ by reinstalling.
 3. **Every step is idempotent and backs up** what it changes (registry
    files, replaced DLLs) to `<prefix>/.inventor-on-linux/backup/<step>/`.
    On failure it restores the backup and the update stops with a clear
-   message; a prefix is never left half changed.
+   message; a prefix is never left half changed. The backup holds what the
+   step declares it changes (the registry files and its `MIG_BACKUP`
+   paths), not the whole prefix, so a restore puts back exactly that. A
+   step that is put off (`MIG_DEFER`) is restored the same way; if that
+   restore fails, the step counts as failed, not as put off (2026-12-04).
+   One run of the migrations at a time per prefix
+   (`.inventor-on-linux/migrations.lock`, held by `flock` for the whole
+   run); a second launcher or `migrate-prefix.sh` meanwhile is refused.
+   `--dry-run` writes nothing, not even the adoption of a prefix from
+   before migrations.
 4. **Updating:** the GUI button and `scripts/upgrade.sh` update the project,
    Wine, all prefixes' migrations and the launcher in one go. The launcher
    compares the prefix with the project at every start and offers to run

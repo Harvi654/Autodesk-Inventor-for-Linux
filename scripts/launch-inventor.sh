@@ -121,7 +121,11 @@ source "$COMMON_DIR/migrations.sh"
 # Inventor is not running (checked above); services left from an earlier
 # session would count as a busy prefix
 wine_stop
-if ! run_migrations; then
+mig_rc=0; run_migrations || mig_rc=$?
+if [ "$mig_rc" -eq "$MIG_LOCKED" ]; then
+    notify "Inventor's prefix is being updated in another window - start Inventor again when it has finished"
+    exit 1
+elif [ "$mig_rc" -ne 0 ]; then
     err "updating the prefix stopped - it is as it was before the failed step; see above and $LOGDIR/setup-wine.log"
     notify "Updating the Inventor prefix failed - see the terminal or logs/setup-wine.log"
     exit 1
