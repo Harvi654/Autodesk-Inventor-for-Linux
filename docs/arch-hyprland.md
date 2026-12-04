@@ -2087,6 +2087,11 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - Conflicting Inventor install images:** the installer reports
+both paths if it finds two distinct product images for one release. A
+download and its own unpacked directory resolve to one product image.
+Synthetic media tests exercise both cases.
+
 **2026-12-04 - Explicit language selection for product images:** the installer
 uses the product's package languages when present. Revit 2027 media can lack
 those packages while declaring its supported languages in `setup.xml`.

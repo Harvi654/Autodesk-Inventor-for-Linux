@@ -222,12 +222,24 @@ fi
 
 step "Looking at the downloads..."
 PRODUCT="" UPDATES=() EXES=()
+add_image() {
+    local image="$1"
+    if [ "$(kind_of "$image")" = product ]; then
+        image="$(realpath "$image")"
+        if [ -n "$PRODUCT" ] && [ "$PRODUCT" != "$image" ]; then
+            die "two Inventor $INV_YEAR install images given: $PRODUCT, $image - give one"
+        fi
+        PRODUCT="$image"
+    else
+        UPDATES+=("$image")
+    fi
+}
 for a in "${ARGS[@]}"; do
     a="$(realpath "$a")"
     if [ -d "$a" ]; then
         img="$(find_image "$a")"
         if [ -n "$img" ]; then
-            if [ "$(kind_of "$img")" = product ]; then PRODUCT="$img"; else UPDATES+=("$img"); fi
+            add_image "$img"
             continue
         fi
         # a folder with downloads in it
@@ -249,7 +261,7 @@ for g in "${!DLGROUPS[@]}"; do
         warn "skipped (not an Inventor download or update): $(printf '%s ' "${parts[@]##*/}")"
         continue
     fi
-    if [ "$(kind_of "$img")" = product ]; then PRODUCT="$img"; else UPDATES+=("$img"); fi
+    add_image "$img"
 done
 # The updates the image carries (Create Installer, WF5/) go first: they are
 # part of the image, and an update given here is usually the newer one.
