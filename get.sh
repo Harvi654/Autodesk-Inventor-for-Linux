@@ -43,6 +43,17 @@ main() {
     fi
 
     if [ -d "$DIR/.git" ]; then
+        origin="$(git -C "$DIR" config --get remote.origin.url)" || origin=""
+        normalized="${origin,,}"
+        case "$normalized" in
+            git@github.com:*) normalized="https://github.com/${normalized#*:}" ;;
+            ssh://git@github.com/*) normalized="https://github.com/${normalized#ssh://git@github.com/}" ;;
+        esac
+        expected="${REPO_URL,,}"
+        case "${normalized%.git}" in
+            "${expected%.git}"|https://github.com/harvi654/inventor-on-linux) ;;
+            *) die "$DIR is a git checkout of ${origin:-(no origin)}, not of this project - move it away or set INV_DIR" ;;
+        esac
         say "Updating $DIR"
         if [ -f "$DIR/scripts/update-project.sh" ]; then bash "$DIR/scripts/update-project.sh"
         else git -C "$DIR" pull --ff-only; fi

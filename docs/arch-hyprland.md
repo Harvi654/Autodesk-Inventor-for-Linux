@@ -2087,6 +2087,23 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - Missing installer option value:** `install.sh --prefix`
+now asks for a folder. A command-line test checks the diagnostic.
+
+**2026-12-04 - GPU detection without pciutils:** phase 0 reads DRM vendor IDs
+when `lspci` cannot identify a GPU. That preserves the Vulkan package
+selection on Arch and the NVIDIA driver hint on Debian and Fedora.
+The installer reports when neither source identifies a GPU.
+
+**2026-12-04 - Bootstrap checkout validation:** `get.sh` checks the existing
+checkout's origin before calling its updater. Tests use local repositories
+with a stub updater and verify refusal and supported GitHub URL forms.
+
+**2026-12-04 - Conflicting Inventor install images:** the installer reports
+both paths if it finds two distinct product images for one release. A
+download and its own unpacked directory resolve to one product image.
+Synthetic media tests exercise both cases.
+
 **2026-12-04 - Explicit language selection for product images:** the installer
 uses the product's package languages when present. Revit 2027 media can lack
 those packages while declaring its supported languages in `setup.xml`.
