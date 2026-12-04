@@ -5,7 +5,9 @@
 #
 #   DOWNLOAD  what Autodesk's "Browser download" gave you: the .exe file(s)
 #             (all parts, e.g. ..._db_001_002.exe ..._db_002_002.exe), or the
-#             folder they are in, or an already unpacked install image
+#             folder they are in, or an already unpacked install image, or
+#             a Create Installer download (Create_Installer_...exe): it is
+#             run under Wine to download and build the image first
 #   UPDATE    optional update downloads (e.g. Inventor_2026.4_Update.exe);
 #             the updates an image made with Autodesk's Create Installer
 #             carries (WF5/Inventor_<release>_Update.exe) are installed
@@ -34,6 +36,9 @@
 #   --skip-wine        don't install/check Wine
 #   --no-desktop       no app-launcher entry (e.g. for a test prefix)
 #   --no-image-updates leave out the updates the image carries in WF5/
+#   --media-dir DIR    where downloads are unpacked and Create Installer builds
+#                      its image (default ~/.cache/inventor-on-linux/media;
+#                      INV_MEDIA_DIR does the same) - a disk with room
 #   --accept-autodesk-terms  agree to Autodesk's terms without the question
 #                      (unattended runs); otherwise the installer asks once
 #
@@ -50,7 +55,7 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 _ORIG_ARGS=("$@")
 PREFIX="$INV_PREFIX"
 PREFIX_GIVEN=0
-APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
+MEDIA_DIR="" APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix)
@@ -64,8 +69,12 @@ while [ $# -gt 0 ]; do
         --skip-wine) SKIP_WINE=1 ;;
         --no-desktop) NO_DESKTOP=1 ;;
         --no-image-updates) NO_IMAGE_UPDATES=1 ;;
+        --media-dir)
+            [ $# -ge 2 ] || die "--media-dir needs a folder"
+            MEDIA_DIR="$2"; shift ;;
         --accept-autodesk-terms) ACCEPT_TERMS=1 ;;
-        -h|--help) sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        # the header comment up to the log line, however long it grows
+        -h|--help) sed -n '2,/^# A log of everything/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) die "unknown option: $1 (see --help)" ;;
         *) ARGS+=("$1") ;;
     esac
@@ -85,7 +94,7 @@ if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ${#ARGS[
     years="$( { for a in "${ARGS[@]}"; do
                     if [ -d "$a" ]; then find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) -printf '%f\n'
                     else basename "$a"; fi
-                done | { grep -oiE '^Inventor(_Professional)?_20[0-9]{2}' || true; } | grep -oE '20[0-9]{2}' || true
+                done | { grep -oiE '^(Inventor(_Professional)?|Create_Installer_INV[A-Z]*)_20[0-9]{2}' || true; } | grep -oE '20[0-9]{2}' || true
                 for a in "${ARGS[@]}"; do
                     if [ -d "$a" ]; then release_of "$a"; fi
                 done
@@ -137,7 +146,10 @@ _STEPS=8
 if [ -n "${INV_GUI:-}" ]; then
     step() { _STEP=$((_STEP + 1)); printf '@@phase %d %d %s\n' "$_STEP" "$_STEPS" "$*"; printf '%s[%d/%d]%s %s\n' "$_B" "$_STEP" "$_STEPS" "$_N" "$*"; }
 fi
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media"
+# Unpacked downloads and the images Create Installer builds (about twice the
+# image's size while it runs): --media-dir / INV_MEDIA_DIR puts them on a disk
+# with room instead of the home folder.
+CACHE="$(realpath -m "${MEDIA_DIR:-${INV_MEDIA_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/inventor-on-linux/media}}")"
 
 . "$COMMON_DIR/media.sh"   # kind_of, find_image, unpack, image_updates_to_add
 . "$COMMON_DIR/autodesk-terms.sh"   # autodesk_terms_gate
@@ -179,7 +191,7 @@ media_needed() {
             done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \))
         else
             name="$(download_group "$a")"
-            [ -f "$CACHE/$name/.unpacked" ] || return 0
+            [ -f "$CACHE/$name/.unpacked" ] || [ -f "$CACHE/$name/.complete" ] || return 0
         fi
     done
     return 1
@@ -196,6 +208,7 @@ while IFS=$'\t' read -r disk_state disk_text; do
     else warn "$disk_text - not enough free space, the installation may stop partway (--no-content saves about $REQ_CONTENT_GB GB)"; fi
 done < <(inv_requirements disk "${disk_opts[@]}" || true)
 info "prefix:  $PREFIX"
+info "media:   $CACHE"
 info "log:     $LOG"
 # Autodesk's terms before anything is installed, as ODIS does (once per prefix)
 autodesk_terms_gate "$PREFIX" "$ACCEPT_TERMS" || exit 1
@@ -223,7 +236,8 @@ else
 fi
 
 step "Looking at the downloads..."
-PRODUCT="" UPDATES=() EXES=()
+PRODUCT="" UPDATES=() EXES=() CREATE_INSTALLERS=()
+is_create_installer() { python3 -I "$COMMON_DIR/create_installer.py" is "$1"; }
 add_image() {
     local image="$1"
     if [ "$(kind_of "$image")" = product ]; then
@@ -245,10 +259,24 @@ for a in "${ARGS[@]}"; do
             continue
         fi
         # a folder with downloads in it
-        while IFS= read -r f; do EXES+=("$f"); done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) | sort)
+        while IFS= read -r f; do
+            if is_create_installer "$f"; then CREATE_INSTALLERS+=("$f"); else EXES+=("$f"); fi
+        done < <(find "$a" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.7z' \) | sort)
+    elif is_create_installer "$a"; then
+        CREATE_INSTALLERS+=("$a")
     else
         EXES+=("$a")
     fi
+done
+# A Create Installer download is not the image itself: Autodesk's tool
+# downloads and builds it, under Wine in a prefix of its own
+# (scripts/lib/create_installer.py); a run that was stopped goes on from
+# what it downloaded.
+for f in "${CREATE_INSTALLERS[@]}"; do
+    info "Create Installer: $(basename "$f")"
+    img="$(python3 -I "$COMMON_DIR/create_installer.py" make "$f" "$CACHE/$(download_group "$f")")" ||
+        die "no install image from $(basename "$f") - see above; run the same command again to go on"
+    add_image "$img"
 done
 # group multi-part downloads (..._001_002, ..._002_002) and unpack each group
 declare -A DLGROUPS=()
