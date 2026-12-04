@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 import odis  # noqa: E402
 
 
-def make_image(root, langs, setup_locales=("cs-CZ", "de-DE", "en-US", "es-ES")):
+def make_image(root, langs, setup_locales=("cs-CZ", "de-DE", "en-US", "es-ES"), *, update=False):
     pkgs = [("Inventor", "x64/Inventor/pkg.inventor.xml", "required")]
     write(root, "x64/Inventor/pkg.inventor.xml", package_xml("Inventor", "msi", "inventor.msi"))
     write(root, "x64/Inventor/inventor.msi", b"")
@@ -27,7 +27,11 @@ def make_image(root, langs, setup_locales=("cs-CZ", "de-DE", "en-US", "es-ES")):
     # setup screens exist for many languages in every download - not packages
     for loc in setup_locales:
         write(root, "SetupRes/locale/%s/inventor.xml" % loc, "<x/>")
-    write(root, "manifest/app.inventor.xml", app_xml("Inventor", pkgs))
+    manifest = app_xml("Inventor", pkgs)
+    if update:
+        write(root, "setup.xml", manifest.replace("Application", "Bundle"))
+    else:
+        write(root, "manifest/app.inventor.xml", manifest)
     return root
 
 
@@ -39,6 +43,13 @@ class InstallLanguage(unittest.TestCase):
 
     def image(self, name, langs):
         return str(make_image(self.tmp / name, langs))
+
+    def update(self, langs, remembered=None):
+        prefix = self.tmp / "prefix"
+        write(prefix, ".odis-install-state.json", '{"x64/Inventor/pkg.inventor.xml": "done"}')
+        if remembered is not None:
+            write(prefix, ".odis-language", remembered + "\n")
+        return str(make_image(self.tmp / "update", langs, update=True))
 
     def test_spanish_download(self):
         img = self.image("es", ["es-ES"])
@@ -73,21 +84,45 @@ class InstallLanguage(unittest.TestCase):
         r = self.run_installer(self.image("es2", ["es-ES"]))
         self.assertIn("language: es-ES (from the download)", r.stdout + r.stderr)
 
-    def test_installer_lang_option_wins(self):
-        r = self.run_installer(self.image("es3", ["es-ES"]), "--lang", "en-US")
-        self.assertNotIn("language: es-ES", r.stdout + r.stderr)
+    def test_supported_explicit_language(self):
+        r = self.run_installer(self.image("multi", ["en-US", "es-ES"]), "--lang", "es-ES")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Inventor Private Localization es-ES", r.stdout)
 
-    def test_installer_several_languages_without_choice_stops(self):
-        r = self.run_installer(self.image("multi", ["de-DE", "es-ES"]))
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("say which one: --lang", r.stdout + r.stderr)
+    def test_product_rejects_an_explicit_language_with_no_packages(self):
+        for langs, available in ((["es-ES"], "es-ES"), (["en-US", "es-ES"], "en-US, es-ES"), ([], "en-US")):
+            with self.subTest(langs=langs):
+                r = self.run_installer(self.image(available, langs), "--lang", "de-DE")
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(f"the download has language packages for {available} - not for de-DE", r.stderr)
+
+    def test_product_with_several_languages_requires_a_choice(self):
+        write(self.tmp / "prefix", ".odis-language", "es-ES\n")
+        for first in ("de-DE", "en-US"):
+            with self.subTest(first=first):
+                r = self.run_installer(self.image(first, [first, "es-ES"]))
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(f"the download has language packages for {first}, es-ES - say which one: --lang",
+                              r.stderr)
 
     def test_update_with_several_languages_uses_the_installed_one(self):
-        prefix = self.tmp / "prefix"
-        prefix.mkdir()
-        (prefix / ".odis-language").write_text("es-ES\n")
-        r = self.run_installer(self.image("multi2", ["en-US", "es-ES"]))
-        self.assertIn("language: es-ES (the installed product's)", r.stdout + r.stderr)
+        r = self.run_installer(self.update(["en-US", "es-ES"], remembered="es-ES"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("language: es-ES (the installed product's)", r.stdout)
+
+    def test_update_falls_back_to_english_if_remembered_language_is_unavailable(self):
+        r = self.run_installer(self.update(["en-US", "es-ES"], remembered="de-DE"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("language: en-US (default; the download has en-US, es-ES)", r.stdout)
+
+    def test_update_rejects_explicit_language_absent_from_its_own_packages(self):
+        r = self.run_installer(self.update(["en-US", "es-ES"], remembered="de-DE"), "--lang", "de-DE")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("the download has language packages for en-US, es-ES - not for de-DE", r.stderr)
+
+    def test_update_without_language_packages_accepts_explicit_language(self):
+        r = self.run_installer(self.update([]), "--lang", "de-DE")
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 if __name__ == "__main__":

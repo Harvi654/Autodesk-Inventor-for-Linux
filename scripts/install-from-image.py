@@ -1937,19 +1937,26 @@ def main():
     a = ap.parse_args()
     if os.path.isfile(a.image):
         a.image = unpack_exe(a.image, a.dry_run)
-    if odis.image_kind(a.image) is None:
+    kind = odis.image_kind(a.image)
+    if kind is None:
         sys.exit("%s is neither an install image (manifest/app.*.xml) nor an update (Bundle setup.xml)" % a.image)
     prefix = os.path.expanduser(a.prefix)
     if (os.path.isdir(os.path.join(prefix, "drive_c")) and not a.dry_run and not a.prepared_prefix and
             not os.path.isfile(os.path.join(prefix, ".odis-install-state.json"))):
         sys.exit("refusing to install into %s: it exists and was not made by this installer "
                  "(e.g. a prefix copied from Windows) - move it away or choose another --prefix" % prefix)
-    lang_file = os.path.join(os.path.expanduser(a.prefix), ".odis-language")
-    if a.lang is None:
-        langs = odis.image_languages(a.image)
+    lang_file = os.path.join(prefix, ".odis-language")
+    langs = odis.image_languages(a.image)
+    if a.lang is not None:
+        # A product with no separate language packages has the English base.
+        available = langs or (["en-US"] if kind == "product" else [])
+        if available and a.lang not in available:
+            sys.exit("the download has language packages for %s - not for %s"
+                     % (", ".join(available), a.lang))
+    else:
         a.lang = odis.choose_language(langs)
         how = "from the download" if langs else "no language packages, default"
-        if a.lang is None:
+        if a.lang is None and kind == "update":
             # several (an update may carry them all): the product's language,
             # remembered at its installation; else en-US as before
             try:
@@ -1961,13 +1968,13 @@ def main():
                 a.lang, how = known, "the installed product's"
             elif "en-US" in langs:
                 a.lang, how = "en-US", "default; the download has %s" % ", ".join(langs)
-            else:
-                sys.exit("the download has language packages for %s - say which one: --lang <language> "
-                         "(INV_LANG=<language> for install.sh)" % ", ".join(langs))
+        if a.lang is None:
+            sys.exit("the download has language packages for %s - say which one: --lang <language> "
+                     "(INV_LANG=<language> for install.sh)" % ", ".join(langs))
         print("    language: %s (%s)" % (a.lang, how))
     Installer(a).main()
     # remembered for the updates, which may carry every language
-    if odis.image_kind(a.image) == "product" and not a.dry_run and os.path.isdir(prefix):
+    if kind == "product" and not a.dry_run and os.path.isdir(prefix):
         with atomic_text(lang_file) as f:
             f.write(a.lang + "\n")
 

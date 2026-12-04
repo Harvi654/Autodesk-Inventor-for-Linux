@@ -2087,6 +2087,14 @@ Windows. Three rounds done today (old version, Network Address control,
 
 ## Result log
 
+**2026-12-04 - Explicit language selection for product images:** a product
+image with several package languages now asks for `--lang` (or `INV_LANG`
+with `install.sh`), even if it includes English. An unavailable explicit
+choice stops before installation. Updates still use the remembered product
+language when offered, then English for multilingual bundles, and accept
+an explicit choice when the bundle has no language packages. Covered with
+synthetic product images and update bundles in `tests/test_install_language.py`.
+
 **2026-12-03 - Full Windows installer exit codes:** the 2027.2 update's
 .NET Desktop Runtime downgrade (1638) used to show as a failure (102).
 The Wine wrapper now records the full code. A synthetic winum run
