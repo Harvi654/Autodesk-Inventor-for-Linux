@@ -187,6 +187,16 @@ first, it would sit on parts that are still changing.
   `.complete`). Not yet: the graphical installer's download list, a
   chosen folder for the image (now `--media-dir`), the disk
   check counting the download cache and the image together.
+  Maintainer's test 2026-12-04 (Inventor Professional 2027 Create
+  Installer, `--media-dir` on another disk, stopped with Ctrl+C and run
+  again): the half image moved aside, the image finished, Inventor 2027.2
+  installed with its `WF5/` update. Open: the tool also built
+  `Autodesk Inventor Nastran 2027 - (EN)` (2.4 GB), not in the user's but
+  in `C:\users\Default\Downloads\Autodesk\`; the installer does not use
+  it (Nastran is a package of the Inventor image, installed as such) and
+  removes it with the download prefix. To check in the Windows VM (online
+  snapshot): does Create Installer write that second image there too, and
+  where; and why Wine puts it under `Default`.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
