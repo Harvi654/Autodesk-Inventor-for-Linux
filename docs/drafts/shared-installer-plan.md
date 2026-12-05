@@ -412,7 +412,16 @@ The maintainer takes items 1, 3 and 4 of section 5 of
    3. `install.sh` takes the product from the download and its values
       from the profile; the prefix records its product and refuses
       another one; this decision moves to Python (first piece of the
-      orchestrator);
+      orchestrator). *First part 2026-12-05:* `scripts/lib/target.py`
+      tells the product of the downloads (Create Installer code, the
+      image's `manifest/app.*.xml`, Inventor's file names) and the
+      programs in a prefix (its record `.inventor-on-linux/product`, or
+      each profile's main program); `install.sh` stops for another
+      product's download before anything is installed (an unpacked
+      AutoCAD image used to be installed into an Inventor prefix), refuses
+      a prefix holding another program, and records `inventor <year>`.
+      Still to do: the release, prefix and image values from the profile
+      instead of Inventor's, so the stop for other products can go;
    4. the prefix setup per product: the 13 steps split into common and
       Inventor-only ones; AutoCAD's `setup-prefix.sh` and
       `fix-acadprivate.sh` become steps of its profile;

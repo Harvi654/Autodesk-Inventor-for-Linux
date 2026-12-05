@@ -80,6 +80,25 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+# Which product the downloads are for (scripts/lib/target.py, by the product
+# profiles): this installer installs Inventor; another product's download -
+# a Create Installer, or an unpacked image, which before 2026-12-05 would
+# have been installed into an Inventor prefix - stops here, before anything
+# is installed. Downloads that name no product (updates, unknown names) go
+# on as before.
+if [ ${#ARGS[@]} -gt 0 ]; then
+    rc=0; tgt="$(python3 -I "$COMMON_DIR/target.py" product "${ARGS[@]}" 2>&1)" || rc=$?
+    case "$rc" in
+        0)  IFS=$'\t' read -r tgt_product _ <<< "$tgt"
+            if [ "$tgt_product" != inventor ]; then
+                tgt_name="$(python3 -I "$COMMON_DIR/profile.py" shell "$tgt_product" | sed -n "s/^PROFILE_NAME=//p" | tr -d "'")"
+                die "the download is ${tgt_name:-$tgt_product} - it gets its own prefix, and this installer's path for it is not finished yet (README, Plans); nothing was installed"
+            fi ;;
+        1)  ;;
+        2)  die "$tgt - install one at a time" ;;
+        *)  die "could not tell the product of the downloads: $tgt" ;;
+    esac
+fi
 # The Inventor release from the download names (Inventor_Professional_2027_...,
 # Inventor_2027.1_Update.exe), unless INV_YEAR was given: then the rest of the
 # scripts run for that year (restart with INV_YEAR set). Without --prefix a
@@ -182,6 +201,9 @@ for a in "${ARGS[@]}"; do [ -e "$a" ] || die "not found: $a"; done
 if [ -d "$PREFIX/drive_c" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
     die "$PREFIX already exists and was not made by this installer - move it away (e.g. mv $PREFIX $PREFIX.old) or use --prefix"
 fi
+# one program per prefix: a prefix that holds AutoCAD, Revit, ... (its record
+# or its main program, scripts/lib/target.py) does not take Inventor
+why="$(python3 -I "$COMMON_DIR/target.py" check "$PREFIX" inventor "$INV_YEAR" 2>&1)" || die "$why"
 # memory and disk space: warnings only (scripts/lib/requirements.env)
 IFS=$'\t' read -r mem_level mem_text < <(inv_requirements mem || echo "ok	memory: unknown")
 if [ "$mem_level" = ok ]; then info "$mem_text"; else warn "$mem_text"; fi
@@ -384,6 +406,8 @@ if [ -n "$PRODUCT" ]; then
 fi
 
 step "Installing Inventor (Autodesk's installers, under Wine - 15-40 minutes)..."
+# the prefix records what it is for, before anything goes into it
+python3 -I "$COMMON_DIR/target.py" record "$PREFIX" inventor "$INV_YEAR"
 if [ -n "$PRODUCT" ]; then
     python3 "$SCRIPTS_DIR/install-from-image.py" "$PRODUCT" --prefix "$PREFIX" ${INV_LANG:+--lang "$INV_LANG"} "${APP_OPTS[@]}"
 else
