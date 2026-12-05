@@ -401,6 +401,31 @@ The maintainer takes items 1, 3 and 4 of section 5 of
    golden plan and the tests).
 3. AutoCAD: profile, comparison with Windows in the offline VM, the gaps
    closed, then an AutoCAD release.
+   *2026-12-05, the installer's path for AutoCAD (maintainer: no add-ons
+   now, the whole install path ready for AutoCAD first):*
+   1. the AutoCAD Create Installer measured (below);
+   2. the profiles name where the installer finds and puts each product
+      (`install`: default prefix, the image's application, the update's
+      file pattern, the main program) and the Create Installer codes of
+      AutoCAD (`ACD`) and Revit (`RVT`) - data only, Inventor's values
+      are exactly what the installer assumed;
+   3. `install.sh` takes the product from the download and its values
+      from the profile; the prefix records its product and refuses
+      another one; this decision moves to Python (first piece of the
+      orchestrator);
+   4. the prefix setup per product: the 13 steps split into common and
+      Inventor-only ones; AutoCAD's `setup-prefix.sh` and
+      `fix-acadprivate.sh` become steps of its profile;
+   5. launcher and menu entry from the profile; then a first AutoCAD
+      install through `install.sh` into a new prefix.
+   Measured 2026-12-05 (`Create_Installer_ACD_2027_1_1_English_WIN64.exe`,
+   `create_installer.py make ... acad.en-US`, winum-11.23-1, image only, no
+   install): the image has `manifest/app.acad.en-US.xml` (the language is
+   part of the application's name, unlike Inventor's `app.inventor.xml`),
+   its update in `Q1S/AutoCAD_2027.1.1_Update.exe` (Inventor: `WF5/`,
+   Revit: `1A2/`), `setup.xml` names `en-US` only; top level `3rdParty/`,
+   `Content/`, `manifest/`, `ODIS/`, `Q1S/`, `SetupRes/`, `x64/`, `x86/`,
+   `Setup.exe`, `setup.xml`, `setup_ext.xml`.
 4. Revit after that: it stops in DataIntegrity, which is Wine work first.
    Found for its profile (2026-12-04, Czech Revit 2027 image): the image
    carries its update in `1A2/Revit_2027_4_0.exe` (with `1A2/setup.xml`),

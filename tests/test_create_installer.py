@@ -260,7 +260,11 @@ class AddOns(unittest.TestCase):
                          (0, ["product", "inventor", "inventor", "2027", "Autodesk Inventor"]))
         self.assertEqual(classify("Create_Installer_PLC0000006_2027_1_English_WIN64.exe"),
                          (0, ["add_on", "inventor", "vbc", "2027", "Autodesk Vault Basic client"]))
-        self.assertEqual(classify("Create_Installer_ACD_2027_1_1_English_WIN64.exe")[0], 1)
+        # AutoCAD's code is known since its profile names it (2026-12-05);
+        # install.sh still refuses it (test_profile_install)
+        self.assertEqual(classify("Create_Installer_ACD_2027_1_1_English_WIN64.exe"),
+                         (0, ["product", "autocad", "acad.{lang}", "2027", "Autodesk AutoCAD"]))
+        self.assertEqual(classify("Create_Installer_XYZ_2027_English_WIN64.exe")[0], 1)
         self.assertEqual(classify("Inventor_2027.2_Update.exe")[0], 1)
 
     def test_vault_image_is_taken_by_its_app(self):

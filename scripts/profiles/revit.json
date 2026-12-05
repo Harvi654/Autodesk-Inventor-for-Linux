@@ -7,7 +7,19 @@
     "vkd3d_proton": false,
     "d3dcompiler_47": "native,builtin"
   },
+  "create_installer": {
+    "product": {
+      "RVT": "RVT"
+    }
+  },
+  "install": {
+    "prefix": "wine-revit",
+    "app": "RVT",
+    "update": "Revit_*.exe",
+    "exe": "Program Files/Autodesk/Revit {year}/Revit.exe"
+  },
   "notes": {
-    "graphics": "No DXVK: it has no D3D11 class linkage and no WARP, which Revit needs. Revit brings no d3dcompiler_47.dll: with native only it does not start (c0000135, Revit notes 2026-11-26)."
+    "graphics": "No DXVK: it has no D3D11 class linkage and no WARP, which Revit needs. Revit brings no d3dcompiler_47.dll: with native only it does not start (c0000135, Revit notes 2026-11-26).",
+    "install": "Czech Revit 2027 image, 2026-12-04: manifest/app.RVT.xml, the update in 1A2/Revit_2027_4_0.exe (with 1A2/setup.xml). The Create Installer code RVT from the maintainer's download list, 2026-12-05; the Revit Create Installer itself is not measured yet."
   }
 }

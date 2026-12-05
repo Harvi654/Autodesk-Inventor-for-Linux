@@ -18,8 +18,15 @@
       }
     }
   },
+  "install": {
+    "prefix": "wine-inventor",
+    "app": "inventor",
+    "update": "Inventor_*_Update.exe",
+    "exe": "Program Files/Autodesk/Inventor {year}/Bin/Inventor.exe"
+  },
   "notes": {
     "graphics": "Inventor 2027 draws with DirectX 12 (vkd3d-proton) or 11 (DXVK); its Bin brings d3dcompiler_47.dll, so native only.",
-    "create_installer": "Codes from the maintainer's downloads, 2026-12-05. Vault's image (manifest/app.vbc.xml) measured the same day; Nastran (NINCAD) and Tolerance Analysis (INVTOL) follow when their images are measured - Inventor's own image already holds Nastran."
+    "create_installer": "Codes from the maintainer's downloads, 2026-12-05. Vault's image (manifest/app.vbc.xml) measured the same day; Nastran (NINCAD) and Tolerance Analysis (INVTOL) follow when their images are measured - Inventor's own image already holds Nastran.",
+    "install": "What the installer assumed for Inventor until 2026-12-05 (media.sh image_updates, common.sh inventor_installs, the default prefix), now named here so AutoCAD and Revit can differ."
   }
 }

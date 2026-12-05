@@ -26,6 +26,20 @@ Schema 1:
         add_ons     {CODE: {"app": ..., "name": ...}} - companion products
                     of the same release installed into this product's
                     prefix (AGENTS.md: Vault, Nastran, Tolerance Analysis)
+    install         optional: where the installer finds and puts the
+                    product (read by the installer from its next step on;
+                    shared-installer-plan.md, "Work items", AutoCAD):
+        prefix      the default prefix's name without the release:
+                    ~/.<prefix><release> (e.g. wine-inventor)
+        app         the image's application, manifest/app.<app>.xml;
+                    "{lang}" stands for the install language (AutoCAD:
+                    acad.{lang} -> app.acad.en-US.xml)
+        update      file name pattern (shell glob, case ignored) of an
+                    update the image carries in a folder at its top; the
+                    folder's name changes from build to build (WF5/, Q1S/,
+                    1A2/), so only the file is named
+        exe         the main program under drive_c, "{year}" for the
+                    release; tells an installed release in a prefix
     notes           free text, why (not read by the scripts)
 
 Standard library only (shared-installer-plan.md, "Python and product
@@ -76,7 +90,19 @@ def validate(product, data):
         need(code.fullmatch(c) and isinstance(a, dict) and set(a) == {"app", "name"}
              and all(isinstance(v, str) and v for v in a.values()),
              "create_installer.add_ons: CODE -> {app, name}")
-    unknown = set(data) - {"schema", "product", "name", "graphics", "create_installer", "notes"}
+    inst = data.get("install", {})
+    need(isinstance(inst, dict) and set(inst) <= {"prefix", "app", "update", "exe"},
+         "install: prefix, app, update, exe")
+    for k, v in inst.items():
+        need(isinstance(v, str) and v, "install.%s: a non-empty string" % k)
+    if "prefix" in inst:
+        need(re.fullmatch(r"[a-z][a-z0-9.-]*", inst["prefix"]), "install.prefix: a plain folder name, e.g. wine-inventor")
+    if "exe" in inst:
+        need("{year}" in inst["exe"] and not inst["exe"].startswith("/") and ".." not in inst["exe"].split("/"),
+             "install.exe: a path under drive_c with {year}")
+    if "update" in inst:
+        need("/" not in inst["update"], "install.update: a file name pattern, no folder")
+    unknown = set(data) - {"schema", "product", "name", "graphics", "create_installer", "install", "notes"}
     need(not unknown, "unknown keys: %s" % ", ".join(sorted(unknown)))
     return data
 
@@ -103,6 +129,16 @@ def shell(data):
         ("PROFILE_D3DCOMPILER", g["d3dcompiler_47"]),
     ]
     return "".join("%s=%s\n" % (k, shlex.quote(v)) for k, v in values)
+
+
+def image_app(data, lang="en-US"):
+    """The image's application for LANG: install.app with {lang} filled in."""
+    return data["install"]["app"].replace("{lang}", lang)
+
+
+def exe_path(data, year):
+    """The main program of release YEAR, relative to the prefix's drive_c."""
+    return data["install"]["exe"].replace("{year}", str(year))
 
 
 def create_installer_codes():
