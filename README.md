@@ -229,6 +229,32 @@ With the Create Installer from step 1 in your Downloads folder, run this in a te
 bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
 ```
 
+> **Until v0.4.5 is released (December 2026):** the newest release,
+> v0.4.4, does not know the Create Installer yet - it skips it and stops
+> with "no Autodesk download found". Take the development state instead,
+> which this README describes:
+>
+> ```bash
+> export INV_CHANNEL=main
+> ```
+> ```bash
+> bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
+> ```
+>
+> If you already ran `get.sh` and it stopped there, switch the existing
+> copy to the development state and start the installer again:
+>
+> ```bash
+> git -C ~/inventor-on-linux checkout main && git -C ~/inventor-on-linux pull --ff-only
+> ```
+> ```bash
+> bash ~/inventor-on-linux/scripts/install-gui.sh
+> ```
+>
+> The step-by-step way below (`git clone`) already uses the development
+> state. After v0.4.5, **Inventor on Linux - Setup** keeps such a copy
+> up to date with `git pull`.
+
 It installs `git` if needed, downloads this project into `~/inventor-on-linux`
 (the newest release) and starts the graphical installer, which finds the
 download, shows every phase with a progress bar and asks for your password in
