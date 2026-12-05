@@ -38,7 +38,9 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
   it - the Vault client with its Inventor add-in, Inventor Nastran,
   Inventor Tolerance Analysis and other Inventor add-ons - goes into that
   product's prefix, through the same installer path. AutoCAD, Revit and
-  other separate programs always get their own prefix.
+  other separate programs always get their own prefix. Inventor and its
+  Vault client are one integration group ("Vault Basic 2027 client" in
+  `docs/arch-hyprland.md`).
 - **Create Installer is the way to install** (maintainer, 2026-12-04):
   README and GUI describe only Autodesk's Download (Products and
   Services → the product → arrow next to Install → Download), which gives
