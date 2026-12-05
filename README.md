@@ -98,7 +98,7 @@ https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 | Languages other than English | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | installed in the language of the download since v0.4.2 |
 | Weldments, Tube &amp; Pipe, Cable &amp; Harness, Inventor Studio | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | testers who use them are welcome |
 | Inventor Nastran | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | works when installed by hand into the Inventor prefix |
-| Vault Basic client (Vault Explorer, Vault add-in in Inventor) | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | first tests with Inventor 2027: open from Vault, check out, check in; installed into the Inventor prefix from its Create Installer, started with `INV_APP=vault` - [details](docs/arch-hyprland.md#vault-basic-2027-client-vault-explorer--inventors-vault-add-in) |
+| Vault Basic client (Vault Explorer, Vault add-in in Inventor) | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | first tests with Inventor 2027: open from Vault, check out, check in; not part of the installation steps yet - [details](docs/arch-hyprland.md#vault-basic-2027-client-vault-explorer--inventors-vault-add-in) |
 | Tolerance Analysis | <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned |  |
 | Native Wayland | <img src="docs/images/status/broken.svg" width="16" alt="">&nbsp;Not working | Inventor runs through XWayland |
 
@@ -184,8 +184,7 @@ Your Downloads folder then holds, for example:
 
 ```
 ~/Downloads/
-├── Create_Installer_INVPROSA_2027_2_English_WIN64.exe     Inventor Professional 2027 (_2 = with the 2027.2 update)
-└── Create_Installer_PLC0000006_2027_1_English_WIN64.exe   optional: Vault Basic 2027 client, an add-on (step 3c)
+└── Create_Installer_INVPROSA_2027_2_English_WIN64.exe     Inventor Professional 2027 (_2 = with the 2027.2 update)
 ```
 
 - `INVPROSA` is Inventor Professional, `2027` the release, `_2` the update
@@ -223,13 +222,6 @@ the image is needed only for a repair; you can delete it.
   the new file carries the update - and run step 3 with it; or give
   Autodesk's update download `Inventor_2027.3_Update.exe` to the
   installer.
-- **Inventor add-ons** have their own tile and their own Create Installer,
-  and go into Inventor's prefix of the same release: **Vault** client
-  (`Create_Installer_PLC0000006_...`) works now (step 3c); Nastran
-  (`..._NINCAD_...`) and Tolerance Analysis (`..._INVTOL_...`) follow -
-  Inventor's own download already holds Nastran. AutoCAD (`..._ACD_...`)
-  and Revit (`..._RVT_...`) are separate programs and get their own
-  prefix later ([Plans](#plans)).
 
 <details>
 <summary>Older ways that still work: Browser download, an unpacked image</summary>
@@ -302,7 +294,7 @@ It goes through eight phases: `[1/8]` checking your system, `[2/8]`
 system packages, `[3/8]` Wine (this project's [winum](#how-it-works),
 ~220 MB), `[4/8]` looking at the download (here Autodesk's download tool
 runs, 10-30 minutes), `[5/8]` Autodesk's installers (15-40 minutes),
-`[6/8]` updates and add-ons, `[7/8]` setting up the prefix, `[8/8]` the
+`[6/8]` updates, `[7/8]` setting up the prefix, `[8/8]` the
 app launcher. Run it as your normal user; it asks for
 your password when it needs `sudo` (system packages only). On Arch it
 installs only the packages that are missing; Arch does not support partial
@@ -320,20 +312,6 @@ graphical installer has a tick box).
 **3b. If it stops:** fix what it reports and run the **same command
 again** - finished steps are skipped and a stopped download goes on. The
 log is in `~/inventor-on-linux/logs/install-*.log`.
-
-**3c. Add-ons, e.g. the Vault client** - after Inventor, with the add-on's
-own Create Installer from step 1 (it goes into Inventor's prefix of the
-same release):
-
-```bash
-bash scripts/install.sh ~/Downloads/Create_Installer_PLC0000006_2027_1_English_WIN64.exe
-```
-
-Both files can also be given in one command. Vault
-Explorer then has its own entry in the app menu (**Autodesk Vault 2027**);
-Inventor's **Vault** tab needs a Vault server (Autodesk's Vault Server runs
-on Windows) and a Vault project in Inventor (File → Manage → Projects →
-New → New Vault Project), as on Windows.
 
 Options: `--no-content` (leave out Content Center), `--no-trueview` (leave
 out DWG TrueView, which Autodesk's own installer adds with Inventor on
