@@ -127,7 +127,11 @@ if [ "$want_product" != "$INV_PRODUCT" ]; then
 fi
 # the product's short name in messages: Inventor, AutoCAD, ...
 P_NAME="${INV_PRODUCT_NAME#Autodesk }"
-[ "$INV_PRODUCT_STATUS" != beta ] || warn "$P_NAME is in beta here: it installs, starts and works in first tests, not yet compared with Windows (README)"
+# once, not again after the restart for the release (below)
+if [ "$INV_PRODUCT_STATUS" = beta ] && [ -z "${_INV_BETA_NOTED:-}" ]; then
+    warn "$P_NAME is in beta here: it installs, starts and works in first tests, not yet compared with Windows (README)"
+    export _INV_BETA_NOTED=1
+fi
 # The Inventor release from the download names (Inventor_Professional_2027_...,
 # Inventor_2027.1_Update.exe), unless INV_YEAR was given: then the rest of the
 # scripts run for that year (restart with INV_YEAR set). Without --prefix a

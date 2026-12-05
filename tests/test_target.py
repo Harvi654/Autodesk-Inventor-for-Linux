@@ -148,7 +148,7 @@ class InstallSh(unittest.TestCase):
         r = self.run_install(img)
         out = r.stdout + r.stderr
         self.assertIn("the downloads are for autocad", out)
-        self.assertIn("AutoCAD is in beta here", out)
+        self.assertEqual(out.count("AutoCAD is in beta here"), 1, out)
         self.assertNotIn(".wine-inventor", out)
         self.assertNotEqual(r.returncode, 0)   # phase 1 stops (distribution)
         self.assertEqual(sorted(p.name for p in (self.root / "home").iterdir() if not p.name.startswith(".cache")), [])
@@ -170,6 +170,7 @@ class InstallSh(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertIn("the downloads are for autocad", out)
         self.assertIn("downloads are AutoCAD 2027 - installing AutoCAD 2027 into", out)
+        self.assertEqual(out.count("AutoCAD is in beta here"), 1, out)   # restarted twice, said once
         self.assertIn(".wine-autocad2027", out)
         self.assertNotEqual(r.returncode, 0)   # then phase 1 stops (distribution)
         self.assertFalse((self.root / "home" / ".wine-autocad2027").exists())
