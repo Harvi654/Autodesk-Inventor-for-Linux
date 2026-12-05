@@ -408,7 +408,24 @@ From the outside review in [one-core-many-products.md](one-core-many-products.md
   base and Inventor's part - new steps, listed in `PRODUCTS` - before
   AutoCAD's prefix is set up by the core; AutoCAD's own steps
   (`setup-prefix.sh`, `fix-acadprivate.sh` in its repository) become its
-  steps here.
+  steps here. *Done 2026-12-05:* Inventor's 0001 stays as it is (its
+  prefixes get no new step); `0015-base-setup-common` is the common part
+  for AutoCAD and Revit (`PRODUCTS`), the same as the AutoCAD project's
+  `setup-prefix.sh`; 0002 (the Wine runtime) and 0011 (Wine's menu builder
+  off) are for every product; `finish-install.sh --with-base` runs the
+  product's own base setup again; `install.sh` sets up another product's
+  prefix through them (still `INV_EXPERIMENTAL_PRODUCTS=1`, no menu entry
+  yet). `fix-acadprivate.sh` is not needed any more: the installer expands
+  `%ACAD_INSTALL_PATH%` from `setup.xml` (maintainer, 2026-12-05:
+  `AcJab.dll` is in `AutoCAD 2027\`, none in `Program Files\`); it moves to
+  the AutoCAD repository's archive. Maintainer's run the same evening
+  (winum-11.23-1, AMD RX 9060 XT, KDE Plasma 6 on Wayland; AutoCAD on
+  Wine's own Direct3D by its profile): the prefix from the first core
+  install set up by 0002, 0011 and 0015 (`[1/10]`-`[10/10]`), started with
+  `launch.sh --product autocad`; About shows AutoCAD 2027.1.1, the Start
+  page (WebView2) draws, sign-in, drawing, orbit, save, open and the
+  sample drawings work; AutoCAD exited with code 96 when closed (not yet
+  compared with Windows).
 - **Order to an AutoCAD beta:** (1) `PRODUCTS` with its test; (2) release,
   prefix and image values from the profile, `--product` to override
   `target.py` (*done 2026-12-05:* common.sh chooses release and prefix by

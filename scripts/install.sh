@@ -458,17 +458,20 @@ installed="$(inventor_year_in_prefix "$PREFIX")"
 if [ -n "$installed" ] && [ "$installed" != "$INV_YEAR" ]; then
     die "$PREFIX holds $P_NAME $installed, but this run is for $P_NAME $INV_YEAR - start again with INV_YEAR=$installed, or remove $PREFIX and install again"
 fi
-# Another product (INV_EXPERIMENTAL_PRODUCTS=1): its image is installed; the
-# prefix setup and the launcher are Inventor's until they are split
-# (shared-installer-plan.md, "One core, many products", item 4)
+INV_FINISH_MAIN=1 bash "$SCRIPTS_DIR/finish-install.sh"
+# Another product (INV_EXPERIMENTAL_PRODUCTS=1): the prefix is set up by its
+# migrations (0015-base-setup-common, ...); the menu entry is Inventor's
+# until step 5 of "One core, many products"
 if [ "$INV_PRODUCT" != inventor ]; then
-    info "not done for $P_NAME yet: the prefix setup and the app launcher are Inventor's so far"
     step "App launcher and browser login..."
-    info "skipped for $P_NAME"
-    ok "$P_NAME $INV_YEAR is installed into $PREFIX (Autodesk's installers only)."
+    info "skipped for $P_NAME (no menu entry yet)"
+    ok "$P_NAME $INV_YEAR is installed and set up in $PREFIX."
+    info "Start it with:"
+    info "    export INV_EXPERIMENTAL_PRODUCTS=1"
+    info "    export INV_PREFIX=$PREFIX"
+    info "    bash $SCRIPTS_DIR/launch.sh --product $INV_PRODUCT --year $INV_YEAR"
     exit 0
 fi
-INV_FINISH_MAIN=1 bash "$SCRIPTS_DIR/finish-install.sh"
 
 step "App launcher and browser login..."
 if [ "$NO_DESKTOP" -eq 1 ]; then info "skipped (--no-desktop)"

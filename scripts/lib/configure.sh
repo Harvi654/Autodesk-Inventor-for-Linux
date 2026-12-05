@@ -169,3 +169,18 @@ cfg_graphics() {
         info "Wine's own Direct3D 12 ($PROFILE_NAME profile)"
     fi
 }
+
+# --- setup steps shared by every product ---------------------------------------
+# Used by 0015-base-setup-common (AutoCAD, Revit, ...). Inventor's 0001 has the
+# same lines written out (it is never edited).
+cfg_adskidmgr_handler() {   # the adskidmgr:// sign-in callback, as Autodesk's installer registers it
+    local exe='C:\Program Files\Autodesk\AdskIdentityManager\Current\AdskIdentityManager.exe'
+    wine_reg_add 'HKCR\adskidmgr' /ve /t REG_SZ /d "URL:Autodesk Identity Manager Protocol"
+    wine_reg_add 'HKCR\adskidmgr' /v "URL Protocol" /t REG_SZ /d ""
+    wine_reg_add 'HKCR\adskidmgr\shell\open\command' /ve /t REG_SZ /d "\"$exe\" \"%1\""
+}
+cfg_licensing_manual() {   # the launcher runs the licensing service as a process (3 = demand start)
+    # Under Wine it never reports "running" as a Windows service (1053/1077);
+    # left on automatic start, Wine would try - and time out - on every boot.
+    wine_reg_add 'HKLM\SYSTEM\CurrentControlSet\Services\AdskLicensingService' /v Start /t REG_DWORD /d 3
+}
