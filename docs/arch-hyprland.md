@@ -719,14 +719,30 @@ Install from the Create Installer, checked by the maintainer (2026-12-05,
 migration 0014 was applied in the same run; Vault Explorer (build
 32.0.71.0) starts sharp, its menus (light theme) open, About and
 Customization work; Inventor keeps build 334, shows the Vault tab, opens
-DWG and STEP, and GD&T symbols in a drawing are right. Not checked here:
-sign-in and the Vault tab's commands (no Vault server on this machine),
-the dark theme (its setting needs a sign-in). Seen on Vault's exit:
+DWG and STEP, and GD&T symbols in a drawing are right. Sign-in and the Vault tab's commands were checked later the same day
+with a server (below). Seen on Vault's exit:
 `err:ole:CoReleaseMarshalData ... 0x8001011d` repeated (RPC_E_DISCONNECTED,
 the other side already gone); Vault exits with code 0, nothing found
 broken by it. The image also brings "Inventor Interoperability 2027",
 which replaced the GD&T fonts `AMGDT___.ttf` and `AIGDT___.TTF` with
 files of another size; DWG, STEP and GD&T were checked after it.
+Later the same day, against a Vault Basic 2027 server in a Windows 10 Pro
+VM (libvirt NAT, port 80 opened in the VM's firewall), on a copy of the
+prefix with the winum test build of `winex11-unmanaged-before-map`
+(winum PR #11): sign-in from Vault Explorer and from Inventor's Vault
+tab; a new Vault project (File > Manage > Projects > New > New Vault
+Project, workspace on `D:`; the Vault tab's Open, Place, Check In and
+Check Out stay grey until such a project is active, as on Windows, and
+the first Check In asks to map the project root to a Vault folder);
+a part checked in, checked out, changed and checked in again (three
+versions in History, in Inventor's Show Details and in Vault Explorer);
+Open from Vault; Vault Explorer started from the ribbon's Autodesk Vault
+button. With Inventor on DirectX 12 the Vault panels repaint wrongly, the
+same kind of repaint problem as Frame Analysis on DirectX 12 (#59, #64);
+on DirectX 11 they are right. Vault Explorer itself refuses to add an
+`.ipt` ("must add design files through the appropriate application"), as
+on Windows: design files go in from Inventor.
+
 Found on the way and fixed in PR #92: Vault's Create Installer given alone
 stopped with "no Autodesk download found" (an `INV_PREFIX` left exported
 from a test run named an empty prefix, and the add-on check came after the
@@ -2223,8 +2239,11 @@ Windows. Three rounds done today (old version, Network Address control,
 
 **2026-12-05 - Vault client from its Create Installer:** installed into the
 Inventor 2027 prefix with migration 0014; Vault Explorer and Inventor's
-Vault tab start, menus open in the light theme; sign-in not tested (no
-server). Two installer/launcher fixes (PR #92). Details in
+Vault tab start, menus open in the light theme. Then against a Vault
+server in a VM: sign-in, a Vault project, check in/out with three
+versions, Open from Vault - working; repaint problems with DirectX 12
+only (as #59/#64). Dark-theme menus need winum's candidate (PR #11).
+Two installer/launcher fixes (PR #92). Details in
 [Vault Basic 2027 client](#vault-basic-2027-client-vault-explorer--inventors-vault-add-in).
 
 **2026-12-04 - Missing installer option value:** `install.sh --prefix`
