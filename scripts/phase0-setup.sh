@@ -43,7 +43,15 @@ if [ "$INV_DISTRO" = debian ] || [ "$INV_DISTRO" = fedora ]; then
     # Libraries this project's Wine (WoW64, 64-bit host only) loads, found
     # with ldd/dlopen names on Ubuntu 24.04; tools used by the scripts.
     if [ "$INV_DISTRO" = debian ]; then
-        t64() { if apt-cache show "${1}t64" >/dev/null 2>&1; then echo "${1}t64"; else echo "$1"; fi; }
+        # the t64 name only when apt has a version of it to install: a
+        # repository for a newer release (issue #93: a LabVIEW repo for
+        # Ubuntu 24.04 on Debian 12) makes the name known without one, and
+        # "apt-cache show" then succeeds anyway
+        t64() {
+            local cand
+            cand="$(apt-cache policy "${1}t64" 2>/dev/null | awk '$1 == "Candidate:" {print $2; exit}')"
+            if [ -n "$cand" ] && [ "$cand" != "(none)" ]; then echo "${1}t64"; else echo "$1"; fi
+        }
         PKGS=(
             libx11-6 libxext6 libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1
             libxrandr2 libxrender1 libxxf86vm1 libxkbcommon0 libxkbregistry0

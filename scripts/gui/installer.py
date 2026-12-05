@@ -157,6 +157,8 @@ def system_checks(settings):
         checks.append(("bad", "Distribution", name + " - supported: Arch, Ubuntu / Debian, Fedora"))
     arch = os.uname().machine
     checks.append(("ok" if arch == "x86_64" else "bad", "Processor", arch))
+    level, text = requirements.glibc_check()
+    checks.append(({"ok": "ok", "bad": "bad"}.get(level, "warn"), "C library", text.split(": ", 1)[1]))
     req = requirements.load()
     level, text = requirements.mem_check(req)
     checks.append(("ok" if level == "ok" else "warn", "Memory", text.split(": ", 1)[1]))

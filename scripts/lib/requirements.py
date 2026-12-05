@@ -19,6 +19,8 @@ Only a warning, never a stop. Not used by what the Nix build runs
         one line per filesystem: ok|short<TAB>text; exit code 1 if short
     requirements.py mem
         ok|warn|low<TAB>text
+    requirements.py glibc
+        ok|bad|unknown<TAB>text; exit code 1 if bad
 """
 import argparse
 import os
@@ -170,6 +172,40 @@ def mem_check(req=None, path=None):
     return "ok", "memory: %s" % shown
 
 
+# The newest glibc symbol version winum needs: GLIBC_2.38 (__isoc23_strtol
+# and others, in ntdll.so, winex11.so and wineserver), measured with
+# objdump -T on winum-11.23-1-x86_64 (2026-12-05). winum is built on Arch,
+# so this follows Arch's glibc; raise it when a release needs more.
+GLIBC_MIN = (2, 38)
+
+
+def glibc_version(confstr=os.confstr):
+    """(major, minor) of the C library, None when it is not glibc."""
+    try:
+        name, _, ver = (confstr("CS_GNU_LIBC_VERSION") or "").partition(" ")
+        if name != "glibc":
+            return None
+        return tuple(int(x) for x in ver.split(".")[:2])
+    except (OSError, ValueError):
+        return None
+
+
+def glibc_check(version=None):
+    """(level, text): 'bad' when winum cannot run (issue #93: Debian 12 /
+    MX Linux 23 have glibc 2.36), 'unknown' when it cannot be read."""
+    v = version if version is not None else glibc_version()
+    want = "%d.%d" % GLIBC_MIN
+    if v is None:
+        return "unknown", "C library: not glibc or not readable - winum needs glibc %s or newer" % want
+    have = "%d.%d" % v
+    if tuple(v) < GLIBC_MIN:
+        return "bad", ("C library: glibc %s - this project's Wine (winum) needs glibc %s or newer. "
+                       "Too old: Debian 12 and what is built on it (MX Linux 23, LMDE 6), Ubuntu 22.04. "
+                       "Debian 13, MX Linux 25, Ubuntu 24.04 or newer, Fedora and Arch are new enough"
+                       % (have, want))
+    return "ok", "C library: glibc %s" % have
+
+
 def vulkan_check(run=subprocess.run):
     """(level, text) about the Vulkan devices Wine's DXVK and vkd3d-proton
     would draw with: 'ok', 'warn' (only a software device such as llvmpipe:
@@ -218,8 +254,13 @@ def main(argv=None):
                    help="the media folder holds a Create Installer's download cache and image")
     sub.add_parser("mem")
     sub.add_parser("vulkan")
+    sub.add_parser("glibc")
     a = ap.parse_args(argv)
     req = load()
+    if a.cmd == "glibc":
+        level, text = glibc_check()
+        print("%s\t%s" % (level, text))
+        return 1 if level == "bad" else 0
     if a.cmd == "vulkan":
         level, text = vulkan_check()
         print("%s\t%s" % (level, text))
