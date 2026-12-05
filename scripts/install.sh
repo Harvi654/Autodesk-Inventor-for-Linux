@@ -26,7 +26,11 @@
 #   7. app-launcher entry and the browser-login handler     install-desktop-integration.sh
 #
 # Options:
-#   --prefix DIR       Wine prefix (default ~/.wine-inventor<year>; the year comes
+#   --product NAME     the product (a profile in scripts/profiles/); without it
+#                      the downloads tell (Create Installer code, image), else
+#                      Inventor
+#   --prefix DIR       Wine prefix (default ~/.wine-inventor<year>, for another
+#                      product ~/.wine-<product><year>; the year comes
 #                      from the download names, or INV_YEAR=2027)
 #   --no-content       leave out the Content Center libraries (about 7.5 GB)
 #   --no-trueview      leave out DWG TrueView (installed with Inventor on Windows)
@@ -55,12 +59,15 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 _ORIG_ARGS=("$@")
 PREFIX="$INV_PREFIX"
 PREFIX_GIVEN=0
-MEDIA_DIR="" APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
+MEDIA_DIR="" PRODUCT_OPT="" APP_OPTS=() SKIP_PKG=0 SKIP_WINE=0 NO_DESKTOP=0 NO_IMAGE_UPDATES=0 ACCEPT_TERMS=0 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix)
             [ $# -ge 2 ] || die "--prefix needs a folder"
             PREFIX="$2"; PREFIX_GIVEN=1; shift ;;
+        --product)
+            [ $# -ge 2 ] || die "--product needs a name (scripts/profiles/: inventor, autocad, ...)"
+            PRODUCT_OPT="$2"; shift ;;
         --no-content) APP_OPTS+=(--no-content) ;;
         --no-trueview) APP_OPTS+=(--no-app dwgtrueview) ;;
         --no-electrical) APP_OPTS+=(--no-app aceinvaddin) ;;
@@ -80,25 +87,42 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-# Which product the downloads are for (scripts/lib/target.py, by the product
-# profiles): this installer installs Inventor; another product's download -
-# a Create Installer, or an unpacked image, which before 2026-12-05 would
-# have been installed into an Inventor prefix - stops here, before anything
-# is installed. Downloads that name no product (updates, unknown names) go
-# on as before.
+# Which product this run installs: --product, else what the downloads are
+# for (scripts/lib/target.py, by the product profiles: a Create Installer by
+# its code, an unpacked image by its manifest/app.*.xml, Inventor's file
+# names), else INV_PRODUCT (Inventor by default). A product other than the
+# one common.sh was loaded for restarts this script with INV_PRODUCT set, so
+# its prefix, release and update come from its profile (common.sh).
+# Only Inventor is installed for users; another product's download stops
+# here, before anything is installed (an unpacked AutoCAD image used to go
+# into an Inventor prefix), until its prefix setup is part of the core
+# (shared-installer-plan.md, "One core, many products"). For working on it:
+# INV_EXPERIMENTAL_PRODUCTS=1 installs its image and stops before the setup.
+tgt_product=""
 if [ ${#ARGS[@]} -gt 0 ]; then
     rc=0; tgt="$(python3 -I "$COMMON_DIR/target.py" product "${ARGS[@]}" 2>&1)" || rc=$?
     case "$rc" in
-        0)  IFS=$'\t' read -r tgt_product _ <<< "$tgt"
-            if [ "$tgt_product" != inventor ]; then
-                tgt_name="$(python3 -I "$COMMON_DIR/profile.py" shell "$tgt_product" | sed -n "s/^PROFILE_NAME=//p" | tr -d "'")"
-                die "the download is ${tgt_name:-$tgt_product} - it gets its own prefix, and this installer's path for it is not finished yet (README, Plans); nothing was installed"
-            fi ;;
+        0)  IFS=$'\t' read -r tgt_product _ <<< "$tgt" ;;
         1)  ;;
         2)  die "$tgt - install one at a time" ;;
         *)  die "could not tell the product of the downloads: $tgt" ;;
     esac
 fi
+if [ -n "$PRODUCT_OPT" ] && [ -n "$tgt_product" ] && [ "$PRODUCT_OPT" != "$tgt_product" ]; then
+    die "--product $PRODUCT_OPT, but the download is $tgt_product's - give one product's download"
+fi
+want_product="${PRODUCT_OPT:-${tgt_product:-$INV_PRODUCT}}"
+if [ "$want_product" != inventor ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then
+    want_name="$(python3 -I "$COMMON_DIR/profile.py" install-shell "$want_product" 2>/dev/null | sed -n "s/^INV_PRODUCT_NAME=//p" | tr -d "'")"
+    die "the download is ${want_name:-$want_product} - it gets its own prefix, and this installer's path for it is not finished yet (README, Plans); nothing was installed"
+fi
+if [ "$want_product" != "$INV_PRODUCT" ]; then
+    [ -z "${_INV_PRODUCT_DETECTED:-}" ] || die "the product changed twice ($INV_PRODUCT, $want_product) - give --product"
+    info "the downloads are for $want_product"
+    exec env INV_PRODUCT="$want_product" _INV_PRODUCT_DETECTED=1 bash "$0" "${_ORIG_ARGS[@]}"
+fi
+# the product's short name in messages: Inventor, AutoCAD, ...
+P_NAME="${INV_PRODUCT_NAME#Autodesk }"
 # The Inventor release from the download names (Inventor_Professional_2027_...,
 # Inventor_2027.1_Update.exe), unless INV_YEAR was given: then the rest of the
 # scripts run for that year (restart with INV_YEAR set). Without --prefix a
@@ -120,7 +144,7 @@ if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ${#ARGS[
                     # (Vault's name holds no "INV")
                     if [ -f "$a" ] && ci="$(python3 -I "$COMMON_DIR/create_installer.py" classify "$a" 2>/dev/null)"; then
                         IFS=$'\t' read -r _role ci_product _app ci_release _name <<< "$ci"
-                        [ "$ci_product" = inventor ] && echo "$ci_release"
+                        [ "$ci_product" = "$INV_PRODUCT" ] && echo "$ci_release"
                     fi
                 done
               } | sed '/^$/d' | sort -u)"
@@ -128,32 +152,34 @@ if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ${#ARGS[
         0) ;;
         1)  if [ "$years" != "$INV_YEAR" ]; then
                 if [ "$PREFIX" = "$INV_PREFIX" ] && { [ -n "$(inventor_year_in_prefix "$PREFIX")" ] ||
-                       [ "$(realpath -m "$PREFIX")" = "$(realpath -m "$HOME/.wine-inventor$INV_YEAR")" ]; }; then
-                    PREFIX="$HOME/.wine-inventor$years"
+                       [ "$(realpath -m "$PREFIX")" = "$(realpath -m "$HOME/.$INV_PREFIX_STEM$INV_YEAR")" ]; }; then
+                    PREFIX="$HOME/.$INV_PREFIX_STEM$years"
                 fi
-                info "downloads are Inventor $years - installing Inventor $years into $PREFIX"
+                info "downloads are $P_NAME $years - installing $P_NAME $years into $PREFIX"
                 exec env INV_YEAR="$years" INV_PREFIX="$PREFIX" _INV_YEAR_DETECTED=1 bash "$0" "${_ORIG_ARGS[@]}"
             fi ;;
-        *) die "downloads of several Inventor releases ($(echo $years)) - install one at a time" ;;
+        *) die "downloads of several $P_NAME releases ($(echo $years)) - install one at a time" ;;
     esac
 fi
 # One release per prefix - whatever was given or detected. A prefix from
 # config.env that holds another release is never used for a different one
 # (then the default ~/.wine-inventor<year>); a --prefix that holds another
 # release stops the installation.
-others_in_prefix() {   # PREFIX -> releases in it other than INV_YEAR
-    local d
-    for d in "$1/drive_c/Program Files/Autodesk/Inventor 20"[0-9][0-9]; do
-        [ -f "$d/Bin/Inventor.exe" ] && [ "${d##* }" != "$INV_YEAR" ] && echo "${d##*/}"
+others_in_prefix() {   # PREFIX -> releases of this product in it other than INV_YEAR ("Inventor 2026")
+    local pre="${INV_PRODUCT_EXE%%\{year\}*}" post="${INV_PRODUCT_EXE#*\{year\}}" f y
+    for f in "$1/drive_c/$pre"20[0-9][0-9]"$post"; do
+        [ -f "$f" ] || continue
+        y="${f#"$1/drive_c/$pre"}"; y="${y:0:4}"
+        [ "$y" != "$INV_YEAR" ] && echo "$P_NAME $y"
     done
     return 0
 }
 if [ -n "$(others_in_prefix "$PREFIX")" ]; then
     if [ "$PREFIX_GIVEN" -eq 1 ]; then
-        die "$PREFIX already holds $(others_in_prefix "$PREFIX" | paste -sd, -) - choose another --prefix for Inventor $INV_YEAR"
+        die "$PREFIX already holds $(others_in_prefix "$PREFIX" | paste -sd, -) - choose another --prefix for $P_NAME $INV_YEAR"
     fi
-    info "$PREFIX holds $(others_in_prefix "$PREFIX" | paste -sd, -) - Inventor $INV_YEAR goes into $HOME/.wine-inventor$INV_YEAR"
-    PREFIX="$HOME/.wine-inventor$INV_YEAR"
+    info "$PREFIX holds $(others_in_prefix "$PREFIX" | paste -sd, -) - $P_NAME $INV_YEAR goes into $HOME/.$INV_PREFIX_STEM$INV_YEAR"
+    PREFIX="$HOME/.$INV_PREFIX_STEM$INV_YEAR"
     [ -z "$(others_in_prefix "$PREFIX")" ] \
         || die "$PREFIX already holds $(others_in_prefix "$PREFIX" | paste -sd, -) - use --prefix with an empty folder"
 fi
@@ -202,8 +228,8 @@ if [ -d "$PREFIX/drive_c" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
     die "$PREFIX already exists and was not made by this installer - move it away (e.g. mv $PREFIX $PREFIX.old) or use --prefix"
 fi
 # one program per prefix: a prefix that holds AutoCAD, Revit, ... (its record
-# or its main program, scripts/lib/target.py) does not take Inventor
-why="$(python3 -I "$COMMON_DIR/target.py" check "$PREFIX" inventor "$INV_YEAR" 2>&1)" || die "$why"
+# or its main program, scripts/lib/target.py) does not take this product
+why="$(python3 -I "$COMMON_DIR/target.py" check "$PREFIX" "$INV_PRODUCT" "$INV_YEAR" 2>&1)" || die "$why"
 # memory and disk space: warnings only (scripts/lib/requirements.env)
 IFS=$'\t' read -r mem_level mem_text < <(inv_requirements mem || echo "ok	memory: unknown")
 if [ "$mem_level" = ok ]; then info "$mem_text"; else warn "$mem_text"; fi
@@ -246,7 +272,7 @@ media_needed || disk_opts+=(--no-media)
 if [ "$SKIP_WINE" -eq 1 ] || [ "$INV_WINE" = system ] || [ -d "$INV_WINE_HOME/$INV_WINE_NAME" ]; then
     disk_opts+=(--no-wine)
 fi
-[ -f "$PREFIX/drive_c/Program Files/Autodesk/Inventor $INV_YEAR/Bin/Inventor.exe" ] && disk_opts+=(--repair)
+[ -f "$PREFIX/drive_c/${INV_PRODUCT_EXE//\{year\}/$INV_YEAR}" ] && disk_opts+=(--repair)
 while IFS=$'\t' read -r disk_state disk_text; do
     if [ "$disk_state" = ok ]; then info "$disk_text"
     else warn "$disk_text - not enough free space, the installation may stop partway (--no-content saves about $REQ_CONTENT_GB GB)"; fi
@@ -295,7 +321,7 @@ add_image() {
     if [ "$(kind_of "$image")" = product ]; then
         image="$(realpath "$image")"
         if [ -n "$PRODUCT" ] && [ "$PRODUCT" != "$image" ]; then
-            die "two Inventor $INV_YEAR install images given: $PRODUCT, $image - give one"
+            die "two $P_NAME $INV_YEAR install images given: $PRODUCT, $image - give one"
         fi
         PRODUCT="$image"
     else
@@ -331,9 +357,9 @@ for f in "${CREATE_INSTALLERS[@]}"; do
     ci="$(python3 -I "$COMMON_DIR/create_installer.py" classify "$f")" ||
         die "$(basename "$f") is a Create Installer this installer does not know (the code after Create_Installer_) - only Inventor and its add-ons are installed here"
     IFS=$'\t' read -r ci_role ci_product ci_app ci_release ci_name <<< "$ci"
-    [ "$ci_product" = inventor ] ||
+    [ "$ci_product" = "$INV_PRODUCT" ] ||
         die "$(basename "$f") is $ci_name's Create Installer - it gets its own prefix, not through this installer (yet)"
-    if [ "$ci_role" = add_on ]; then ci_what="add-on of Inventor $ci_release"; else ci_what="Inventor $ci_release"; fi
+    if [ "$ci_role" = add_on ]; then ci_what="add-on of $P_NAME $ci_release"; else ci_what="$P_NAME $ci_release"; fi
     info "Create Installer: $(basename "$f") ($ci_name, $ci_what)"
     img="$(python3 -I "$COMMON_DIR/create_installer.py" make "$f" "$CACHE/$(download_group "$f")" "$ci_app")" ||
         die "no install image from $(basename "$f") - see above; run the same command again to go on"
@@ -395,19 +421,19 @@ if [ -n "$PRODUCT" ]; then
     rel="$(release_of "$PRODUCT")"
     if [ -n "$rel" ] && [ "$rel" != "$INV_YEAR" ]; then
         if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
-            if [ "$PREFIX_GIVEN" -eq 0 ] && [ "$PREFIX" = "$(realpath -m "$HOME/.wine-inventor$INV_YEAR")" ]; then
-                PREFIX="$HOME/.wine-inventor$rel"
+            if [ "$PREFIX_GIVEN" -eq 0 ] && [ "$PREFIX" = "$(realpath -m "$HOME/.$INV_PREFIX_STEM$INV_YEAR")" ]; then
+                PREFIX="$HOME/.$INV_PREFIX_STEM$rel"
             fi
-            info "the download is Inventor $rel - installing Inventor $rel into $PREFIX"
+            info "the download is $P_NAME $rel - installing $P_NAME $rel into $PREFIX"
             exec env INV_YEAR="$rel" INV_PREFIX="$PREFIX" _INV_YEAR_DETECTED=1 bash "$0" "${_ORIG_ARGS[@]}"
         fi
-        die "the download is Inventor $rel, but this run installs Inventor $INV_YEAR into $PREFIX - start again with INV_YEAR=$rel (it gets its own prefix, ~/.wine-inventor$rel)"
+        die "the download is $P_NAME $rel, but this run installs $P_NAME $INV_YEAR into $PREFIX - start again with INV_YEAR=$rel (it gets its own prefix, ~/.$INV_PREFIX_STEM$rel)"
     fi
 fi
 
-step "Installing Inventor (Autodesk's installers, under Wine - 15-40 minutes)..."
+step "Installing $P_NAME (Autodesk's installers, under Wine - 15-40 minutes)..."
 # the prefix records what it is for, before anything goes into it
-python3 -I "$COMMON_DIR/target.py" record "$PREFIX" inventor "$INV_YEAR"
+python3 -I "$COMMON_DIR/target.py" record "$PREFIX" "$INV_PRODUCT" "$INV_YEAR"
 if [ -n "$PRODUCT" ]; then
     python3 "$SCRIPTS_DIR/install-from-image.py" "$PRODUCT" --prefix "$PREFIX" ${INV_LANG:+--lang "$INV_LANG"} "${APP_OPTS[@]}"
 else
@@ -430,7 +456,17 @@ done
 step "Setting up the prefix (DXVK, WebView2, fonts, isolation)..."
 installed="$(inventor_year_in_prefix "$PREFIX")"
 if [ -n "$installed" ] && [ "$installed" != "$INV_YEAR" ]; then
-    die "$PREFIX holds Inventor $installed, but this run is for Inventor $INV_YEAR - start again with INV_YEAR=$installed, or remove $PREFIX and install again"
+    die "$PREFIX holds $P_NAME $installed, but this run is for $P_NAME $INV_YEAR - start again with INV_YEAR=$installed, or remove $PREFIX and install again"
+fi
+# Another product (INV_EXPERIMENTAL_PRODUCTS=1): its image is installed; the
+# prefix setup and the launcher are Inventor's until they are split
+# (shared-installer-plan.md, "One core, many products", item 4)
+if [ "$INV_PRODUCT" != inventor ]; then
+    info "not done for $P_NAME yet: the prefix setup and the app launcher are Inventor's so far"
+    step "App launcher and browser login..."
+    info "skipped for $P_NAME"
+    ok "$P_NAME $INV_YEAR is installed into $PREFIX (Autodesk's installers only)."
+    exit 0
 fi
 INV_FINISH_MAIN=1 bash "$SCRIPTS_DIR/finish-install.sh"
 

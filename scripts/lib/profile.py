@@ -5,6 +5,9 @@ A profile is scripts/profiles/<product>.json (schema 1). The shell asks
 this module for values; it never parses JSON itself:
 
     profile.py shell PRODUCT     PROFILE_*=... lines, quoted for eval
+    profile.py install-shell PRODUCT
+                                 the install block as the shell variables
+                                 common.sh uses (INV_PREFIX_STEM, ...)
     profile.py check             validates every profile (tests, CI)
 
 Schema 1:
@@ -136,6 +139,27 @@ def image_app(data, lang="en-US"):
     return data["install"]["app"].replace("{lang}", lang)
 
 
+def app_matches(pattern, app):
+    """install.app ("acad.{lang}") against an image's application name
+    ("acad.en-US"), case ignored."""
+    rx = re.escape(pattern).replace(re.escape("{lang}"), r"[A-Za-z]{2,3}-[A-Za-z]{2,4}")
+    return re.fullmatch(rx, app, re.I) is not None
+
+
+def install_shell(data):
+    """common.sh's per-product values (Inventor's are also written in
+    common.sh itself; tests compare the two)."""
+    i = data["install"]
+    values = [
+        ("INV_PRODUCT_NAME", data["name"]),
+        ("INV_PREFIX_STEM", i["prefix"]),
+        ("INV_PRODUCT_EXE", i["exe"]),
+        ("INV_UPDATE_GLOB", i["update"]),
+        ("INV_IMAGE_APP", i["app"]),
+    ]
+    return "".join("%s=%s\n" % (k, shlex.quote(v)) for k, v in values)
+
+
 def exe_path(data, year):
     """The main program of release YEAR, relative to the prefix's drive_c."""
     return data["install"]["exe"].replace("{year}", str(year))
@@ -163,12 +187,17 @@ def main(argv):
     try:
         if len(argv) == 3 and argv[1] == "shell":
             sys.stdout.write(shell(load(argv[2])))
+        elif len(argv) == 3 and argv[1] == "install-shell":
+            data = load(argv[2])
+            if "install" not in data:
+                raise ProfileError("%s has no install block" % argv[2])
+            sys.stdout.write(install_shell(data))
         elif len(argv) == 2 and argv[1] == "check":
             for p in products():
                 load(p)
                 print("ok %s" % p)
         else:
-            sys.stderr.write("usage: profile.py shell PRODUCT | check\n")
+            sys.stderr.write("usage: profile.py shell PRODUCT | install-shell PRODUCT | check\n")
             return 2
     except ProfileError as e:
         sys.stderr.write("profile: %s\n" % e)

@@ -411,7 +411,12 @@ From the outside review in [one-core-many-products.md](one-core-many-products.md
   steps here.
 - **Order to an AutoCAD beta:** (1) `PRODUCTS` with its test; (2) release,
   prefix and image values from the profile, `--product` to override
-  `target.py`; (3) `launch.sh --product`; (4) the common/Inventor split
+  `target.py` (*done 2026-12-05:* common.sh chooses release and prefix by
+  the product's main program and prefix name - Inventor's values written
+  in common.sh, compared with its profile by a test; `install.sh` restarts
+  itself for the downloads' product; for users it still installs only
+  Inventor, `INV_EXPERIMENTAL_PRODUCTS=1` installs another product's image
+  into its own prefix and stops before the setup); (3) `launch.sh --product`; (4) the common/Inventor split
   above and AutoCAD's own steps; (5) AutoCAD's golden plan and checklist
   section; (6) the AutoCAD repository's README (install through the core,
   a works / partly / does not work table); (7) a core release that says it

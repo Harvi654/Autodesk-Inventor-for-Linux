@@ -125,6 +125,14 @@ class InstallSh(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def run_install_env(self, extra, *args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
+        env.update(HOME=str(self.root / "home"), USER="tester", INV_DISTRO="unsupported",
+                   XDG_CACHE_HOME=str(self.root / "cache"), **extra)
+        return subprocess.run(["bash", str(ROOT / "scripts" / "install.sh"), "--skip-packages", "--skip-wine",
+                               "--no-desktop"] + [str(a) for a in args],
+                              env=env, text=True, capture_output=True, timeout=60)
+
     def run_install(self, *args):
         env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
         env.update(HOME=str(self.root / "home"), USER="tester", INV_DISTRO="unsupported",
@@ -150,6 +158,21 @@ class InstallSh(unittest.TestCase):
         r = self.run_install(touch(self.root / "Create_Installer_ACD_2027_1_1_English_WIN64.exe"),
                              touch(self.root / "Create_Installer_INVPROSA_2027_2_English_WIN64.exe"))
         self.assertIn("downloads of several products", r.stdout + r.stderr)
+
+    def test_experimental_autocad_gets_its_own_prefix_and_release(self):
+        env_extra = {"INV_EXPERIMENTAL_PRODUCTS": "1"}
+        r = self.run_install_env(env_extra, touch(self.root / "Create_Installer_ACD_2027_1_1_English_WIN64.exe"))
+        out = r.stdout + r.stderr
+        self.assertIn("the downloads are for autocad", out)
+        self.assertIn("downloads are AutoCAD 2027 - installing AutoCAD 2027 into", out)
+        self.assertIn(".wine-autocad2027", out)
+        self.assertNotEqual(r.returncode, 0)   # then phase 1 stops (distribution)
+        self.assertFalse((self.root / "home" / ".wine-autocad2027").exists())
+
+    def test_product_option_must_match_the_download(self):
+        r = self.run_install_env({"INV_EXPERIMENTAL_PRODUCTS": "1"}, "--product", "autocad",
+                                 touch(self.root / "Create_Installer_INVPROSA_2027_2_English_WIN64.exe"))
+        self.assertIn("--product autocad, but the download is inventor's", r.stdout + r.stderr)
 
     def test_prefix_with_autocad_refuses_inventor(self):
         pre = self.root / "home" / ".wine-x"
