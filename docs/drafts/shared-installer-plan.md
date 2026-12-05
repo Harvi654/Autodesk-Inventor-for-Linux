@@ -447,6 +447,7 @@ From the outside review in [one-core-many-products.md](one-core-many-products.md
   a works / partly / does not work table); (7) a core release that says it
   installs AutoCAD (e.g. v0.5.0, "AutoCAD beta"), after which the AutoCAD
   repository can become public.
+- *v0.5.0 (2026-12-05):* AutoCAD becomes "beta" in its profile (`status`): installed and started without `INV_EXPERIMENTAL_PRODUCTS`, with its own menu entry (`launch.sh --product autocad`); Revit stays experimental. Golden plan and checklist section 5b for AutoCAD.
 - Steps 4 and 5 of "One Setup and one launcher" (winum's own folder,
   `~/.config/winum/`, logs per product) wait until something needs them.
   Renaming this repository is decided once AutoCAD is stable.

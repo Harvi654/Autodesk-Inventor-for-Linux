@@ -27,7 +27,7 @@ with one command. Both releases can be installed side by side.
 > [!NOTE]
 > <div align="justify">
 >
-> **Status: v0.4.2, in active development.** Works for everyday part,
+> **Status: v0.5.0, in active development.** Works for everyday part,
 > assembly, drawing and Content Center work, iLogic, Stress Analysis, 3D PDF,
 > Import CAD and GPU ray tracing (Inventor 2027) on **Arch Linux** with
 > **Hyprland** or **KDE Plasma** (tested on AMD RX 580, RX 6400 and
@@ -43,16 +43,11 @@ with one command. Both releases can be installed side by side.
 > keeps working and is maintained, but no longer actively tested - see
 > [Supported releases](#supported-releases).
 >
-> **New in [v0.4.2](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/releases/tag/v0.4.2):**
-> Inventor is installed in the language of your download (before, every
-> download was installed as English - a non-English installation from
-> v0.4.1 or older needs [installing again](#installing-again)), Wine
-> winum-11.22-3, and updates that take only release tags signed by the
-> maintainer.
->
-> **Coming in the next weeks:** see [Plans](#plans) - winum-11.23-1 with
-> the Content Center filter fix (in the next release of this project), and
-> **AutoCAD on Linux** as a public project of its own.
+> **New in v0.5.0: AutoCAD 2027 (beta).** The same installer installs
+> AutoCAD from its Create Installer into its own prefix, with its own menu
+> entry - see [AutoCAD 2027 (beta)](#autocad-2027-beta). Since v0.4.5 the
+> way to install is Autodesk's **Create Installer** (one small file from
+> Products and Services, step 1 below).
 >
 > New features are added and tested all the time - see
 > [What works](#what-works) and [Plans](#plans). Items marked *Testing*
@@ -101,6 +96,7 @@ https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 | Vault Basic client (Vault Explorer, Vault add-in in Inventor) | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | first tests with Inventor 2027: open from Vault, check out, check in; not part of the installation steps yet - [details](docs/arch-hyprland.md#vault-basic-2027-client-vault-explorer--inventors-vault-add-in) |
 | Tolerance Analysis | <img src="docs/images/status/planned.svg" width="16" alt="">&nbsp;Planned |  |
 | Native Wayland | <img src="docs/images/status/broken.svg" width="16" alt="">&nbsp;Not working | Inventor runs through XWayland |
+| AutoCAD 2027 | <img src="docs/images/status/testing.svg" width="16" alt="">&nbsp;Testing | beta since v0.5.0: installs from its Create Installer, signs in, draws, orbits, saves and opens drawings - [AutoCAD 2027 (beta)](#autocad-2027-beta) |
 
 **[Full list with every feature and its notes →](docs/compatibility.md)** &nbsp;·&nbsp; Found something that does not work? See [Reporting problems](#reporting-problems).
 
@@ -458,6 +454,59 @@ Removes the launcher entry, winum (and older builds of this project's Wine)
 and, after asking, the Wine prefix. Your Inventor files in `~/Inventor` are
 kept.
 
+## AutoCAD 2027 (beta)
+
+Since v0.5.0 this installer also installs **Autodesk AutoCAD 2027**, the
+same way as Inventor and into a prefix of its own (`~/.wine-autocad2027`,
+never into Inventor's). Beta: it installs, signs in, draws, orbits, saves
+and opens drawings (the sample drawings too) on the maintainer's machine
+(AMD RX 9060 XT, KDE Plasma on Wayland), but it is not yet compared with
+Windows or tested by others. Reports are welcome.
+
+1. **Download** AutoCAD as in [step 1](#1-download-inventor-from-autodesk-create-installer),
+   with the **AutoCAD** tile instead of Inventor's: you get one file such
+   as `Create_Installer_ACD_2027_1_1_English_WIN64.exe` (`_1_1` = the
+   2027.1.1 update comes with it).
+2. **Install** (with this project from [step 2](#2-get-this-project)):
+
+   ```bash
+   cd ~/inventor-on-linux
+   ```
+   ```bash
+   bash scripts/install.sh ~/Downloads/Create_Installer_ACD_2027_1_1_English_WIN64.exe
+   ```
+
+   The installer sees from the file that it is AutoCAD (it says so, and
+   that AutoCAD is in beta), downloads and builds the image, installs it
+   with its update, sets up the prefix and adds **Autodesk AutoCAD 2027**
+   to your app menu. `--media-dir` and the other options work as for
+   Inventor.
+3. **Start** it from the app menu, or:
+
+   ```bash
+   bash ~/inventor-on-linux/scripts/launch.sh --product autocad --year 2027
+   ```
+
+   The first start opens your browser for the Autodesk sign-in.
+
+Not yet: the graphical installer (**Setup**) and `uninstall.sh` know only
+Inventor; AutoCAD's own file types (`.dwg` is offered under "Open with",
+not made the default); a comparison with Autodesk's installer on Windows.
+AutoCAD draws with Wine's own Direct3D (DXVK hides some of its overlays).
+To remove it:
+
+```bash
+export INV_PRODUCT=autocad
+```
+```bash
+export INV_YEAR=2027
+```
+```bash
+bash ~/inventor-on-linux/scripts/install-desktop-integration.sh --uninstall
+```
+
+then remove (or move away) `~/.wine-autocad2027`.
+
 ## NixOS
 
 On x86_64 NixOS, a flake and module provide a declarative setup using your own
@@ -623,13 +672,11 @@ dates - this is a hobby project):
   at the first one's place; next: why that shader is chosen, and a test on
   NVIDIA. Frame Analysis repaint on DirectX 12 is
   [#64](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/64).
-- **AutoCAD on Linux as a public project:** AutoCAD 2027 installs with this
-  project's installer, signs in, opens, draws and saves under winum. Its
-  repository (experimental) goes public once the steps for others are
-  written down.
-- **One installer for several Autodesk products** (Inventor, AutoCAD,
-  later Revit), with Autodesk's terms shown before installing and an
-  explicit yes, as Autodesk's own installer does
+- **AutoCAD 2027 from beta to supported:** a comparison with Autodesk's
+  installer on Windows, its file types, the graphical installer and
+  uninstall for AutoCAD; its own repository (findings, status) goes public.
+- **One installer for several Autodesk products** - Inventor and AutoCAD
+  (beta) now, later Revit - with one Setup application, **winum Setup**
   ([plan](docs/drafts/shared-installer-plan.md)).
 - **GPU ray tracing set up by the installer**, with a check whether the
   card and driver support it.

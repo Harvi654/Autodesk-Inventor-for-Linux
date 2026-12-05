@@ -91,6 +91,28 @@ A fixture made before the .NET 4.8 step (v0.3.x), kept as it is; on a copy:
 - [ ] A fresh install stopped with Ctrl+C in step 5/8 continues when the
       same command is run again (no "not made by this installer").
 
+## 5b. AutoCAD (beta since v0.5.0)
+
+Shared code changes reach AutoCAD too ("One core, many products", rule 3).
+From the AutoCAD Create Installer, into a new prefix:
+
+```bash
+python3 tools/golden-plan.py ~/nvme/images/Create_Installer_ACD_2027_1_1_English_WIN64/image --check tests/golden/autocad-2027-full.txt
+```
+```bash
+cd ~/inventor-on-linux && bash scripts/install.sh --prefix /mnt/nvme/acad-release-fresh --media-dir ~/nvme/images --skip-packages --no-desktop ~/Downloads/Create_Installer_ACD_2027_1_1_English_WIN64.exe 2>&1 | grep -E '^\[[0-9]/8\]|^\[ *[0-9]+/10\]|beta|update in the image|language:|FAILED|ERROR|is installed'
+```
+
+- [ ] The golden plan is unchanged (or every difference explained).
+- [ ] "AutoCAD is in beta here"; the `Q1S/` update found; no `FAILED`;
+      `[1/10]`-`[10/10]` once each (0015).
+- [ ] Start (`export INV_PREFIX=...`,
+      `scripts/launch.sh --product autocad --year 2027`): About shows the
+      expected release, sign-in, a new drawing saved, AutoCAD closed and
+      the drawing reopened; the prefix is shut down after closing.
+- [ ] When there is no time for this run, "Checked" says it was deferred,
+      and the AutoCAD golden plan must then be unchanged.
+
 ## 6. After the tag (maintainer)
 
 - [ ] `git tag -s vX.Y.Z`, `git push origin vX.Y.Z`,
@@ -109,3 +131,4 @@ A fixture made before the .NET 4.8 step (v0.3.x), kept as it is; on a copy:
 | Update bundle 2027.2 | Autodesk account download | golden plan `inventor-2027.2.txt` |
 | Prefix of the previous release | the previous tag, fresh install | 3 |
 | Prefix without .NET 4.8 | v0.3.x | 4 |
+| AutoCAD image `Create_Installer_ACD_2027_1_1_English_WIN64` (2027 + `Q1S/` 2027.1.1 update) | Create Installer under Wine, 2026-12-05 | 5b, golden plan `autocad-2027-full.txt` |

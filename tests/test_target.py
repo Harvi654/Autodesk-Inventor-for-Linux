@@ -142,17 +142,22 @@ class InstallSh(unittest.TestCase):
                               env=env, text=True, capture_output=True, timeout=60)
 
     def test_autocad_image_is_not_installed_as_inventor(self):
+        # an unpacked AutoCAD image goes to AutoCAD's own prefix (beta since
+        # v0.5.0), never into an Inventor prefix
         img = acad_image(self.root / "Downloads" / "AutoCAD")
         r = self.run_install(img)
         out = r.stdout + r.stderr
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("the download is Autodesk AutoCAD", out)
-        self.assertIn("nothing was installed", out)
-        self.assertEqual(list((self.root / "home").iterdir()), [])
+        self.assertIn("the downloads are for autocad", out)
+        self.assertIn("AutoCAD is in beta here", out)
+        self.assertNotIn(".wine-inventor", out)
+        self.assertNotEqual(r.returncode, 0)   # phase 1 stops (distribution)
+        self.assertEqual(sorted(p.name for p in (self.root / "home").iterdir() if not p.name.startswith(".cache")), [])
 
-    def test_autocad_create_installer(self):
-        r = self.run_install(touch(self.root / "Create_Installer_ACD_2027_1_1_English_WIN64.exe"))
-        self.assertIn("the download is Autodesk AutoCAD", r.stdout + r.stderr)
+    def test_experimental_product_stops(self):
+        r = self.run_install(touch(self.root / "Create_Installer_RVT_2027_4_English_WIN64.exe"))
+        out = r.stdout + r.stderr
+        self.assertIn("the download is Autodesk Revit", out)
+        self.assertIn("nothing was installed", out)
 
     def test_two_products(self):
         r = self.run_install(touch(self.root / "Create_Installer_ACD_2027_1_1_English_WIN64.exe"),
