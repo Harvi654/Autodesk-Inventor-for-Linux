@@ -147,7 +147,7 @@ StartupWMClass=inventor.exe
 Keywords=CAD;3D;Modeling;Engineering;Inventor;Autodesk;
 EOF
 # Vault Explorer, when the Vault client is installed in this prefix
-# (install-from-image.py --app vbc): same launcher with INV_APP=vault
+# (from its Create Installer, scripts/install.sh): same launcher with INV_APP=vault
 VAULT_EXE="$(ls -d "$P_C/Program Files/Autodesk/Vault Client "*/Explorer/Connectivity.Vault.exe 2>/dev/null | tail -1 || true)"
 if [ -n "$VAULT_EXE" ]; then
     python3 -I "$COMMON_DIR/exe-icon.py" "$VAULT_EXE" "$ICONS/$VNAME.png" >/dev/null 2>&1 \

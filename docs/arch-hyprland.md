@@ -703,6 +703,15 @@ Vault tab (open from Vault, check out, change, check in) and a project
 Still open: Content Center libraries from the Vault server (the project's
 libraries point at the server name `localhost`), Vault 2026 (not tried).
 
+Since 2026-12-05 the client is installed from its own Create Installer
+(`Create_Installer_PLC0000006_2027_1_English_WIN64.exe`, image "Vault Basic
+2027 (Client) - (EN)", `manifest/app.vbc.xml`): `scripts/install.sh` takes
+it like Inventor's and installs it into Inventor's prefix of the same
+release (PR #91, the Inventor profile names the code). The DPI step was
+renumbered from 0012 to `0014-vault-dpi-aware` when this work was rebased
+onto `main`, where 0012 and 0013 had been taken meanwhile; the history
+below keeps the number it had then.
+
 Lifecycle of the shared prefix, rerun on `winum-11.22-1` (2026-11-18, after
 the prefix was updated from `wine-inventor-11.20-6` by migrations 0002 to
 0012): Vault started from its menu entry while Inventor runs, both up;

@@ -2,9 +2,9 @@
 # Launch Inventor under Wine with its required services, in order:
 #   Identity Manager (SSO) -> Licensing Service -> Inventor.exe
 # Works from a terminal or from the app-launcher entry (logs go to logs/).
-# INV_APP=vault starts Vault Explorer instead (Vault client installed with
-# install-from-image.py --app vbc); Inventor opened from Vault then finds the
-# services running.
+# INV_APP=vault starts Vault Explorer instead (the Vault client of the same
+# release, installed into this prefix from its Create Installer); Inventor
+# opened from Vault then finds the services running.
 
 set -uo pipefail
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
@@ -38,9 +38,9 @@ case "$INV_APP" in
         # from its own folder.
         APP_DIR="$(ls -d "$P_C/Program Files/Autodesk/Vault Client "*/Explorer 2>/dev/null | tail -1)"
         APP_EXE=Connectivity.Vault.exe
-        [ -f "$APP_DIR/$APP_EXE" ] || { err "Vault client not installed (install-from-image.py --app vbc)"; exit 1; }
+        [ -f "$APP_DIR/$APP_EXE" ] || { err "Vault client not installed - give its Create Installer (Create_Installer_PLC0000006_...) to scripts/install.sh"; exit 1; }
         # Vault is DPI unaware; above 96 DPI its CefSharp start page lands in
-        # the wrong place. Migration 0012 sets dpiAwareness=1 for it, so it
+        # the wrong place. Migration 0014 sets dpiAwareness=1 for it, so it
         # scales itself. Started next to a running Inventor below, the
         # prefix had the migrations at Inventor's start.
         ;;
