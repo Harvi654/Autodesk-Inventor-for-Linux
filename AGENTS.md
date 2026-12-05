@@ -50,6 +50,14 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
   either with a new Create Installer (a folder in the image whose name
   changes, e.g. `WF5/`, `GWB/`) or as Autodesk's separate
   `*_Update.exe`.
+- **One installer for every product** (maintainer, 2026-12-05): one
+  Setup application, **"winum Setup"**, and one launcher serve Inventor,
+  AutoCAD, Revit and later products through their profiles
+  (`scripts/profiles/`). The core stays in this repository; the product
+  repositories use it. Old commands, paths and menu entries keep working
+  through wrappers and links. Plan:
+  `docs/drafts/shared-installer-plan.md`, "One Setup and one launcher for
+  every product".
 - **Supported releases** (maintainer, 2026-11-16): the newest Inventor
   release (now 2027) is fully supported - Windows comparisons, update tests
   and new work target it; the previous one (now 2026) is maintained - it

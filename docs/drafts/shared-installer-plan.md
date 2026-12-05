@@ -22,7 +22,8 @@ that stop a change for one product, or one release, from breaking another.
   products pin a winum release, and hold only their profile, migrations,
   tools and docs. A new core is taken after that product's own test.
 - The core moves to its own repository only once two products are stable
-  on it.
+  on it. *Changed 2026-12-05: the core stays in this repository (section
+  "One Setup and one launcher for every product").*
 - Not chosen: a copy of the scripts per product. Every fix of the last
   weeks (INSTALLDIR from `setup.xml`, ODIS MSI properties, bsdtar, the
   Access/ODIS names, migration 0012) would have had to be ported by hand,
@@ -310,6 +311,67 @@ the 17.1.0.16893 in the 2027 images. Check it in a copy of a prefix (the
 service starts, sign-in, licence) before the automatic update reaches
 users' prefixes; Autodesk Access is skipped here, so how that automatic
 update arrives under Wine is also open.
+
+## One Setup and one launcher for every product (decided 2026-12-05)
+
+The maintainer's decisions (2026-12-05):
+
+- **One Setup application for every product**, not one per product: one
+  window lists every installed product and release (Inventor 2027,
+  AutoCAD 2027, ...) with Start, Repair and Update, and finds the Create
+  Installer of every product a profile knows.
+- **Its name is "winum Setup"** - one name for the Wine and the installer
+  around it. Autodesk's name is not used for the tool (a trademark; the
+  project is not Autodesk's); the products keep their own names in their
+  menu entries ("Autodesk AutoCAD 2027"), as now.
+- **The core stays in this repository.** The AutoCAD, Revit and later
+  product repositories use it and hold their findings, docs and tools;
+  what the installer needs of a product (its profile, its setup steps,
+  its migrations) is in this repository, so one checkout installs every
+  product. This replaces "the core moves to its own repository once two
+  products are stable on it" in "Decision" above; a split can be decided
+  again later.
+
+How it fits together:
+
+| Part | Now (Inventor only) | Then (every product) |
+|---|---|---|
+| Product data | `scripts/profiles/<product>.json` | the same, plus the product's setup steps and migrations |
+| Launcher | `scripts/launch-inventor.sh` (`INV_APP=vault` for Vault Explorer) | `scripts/launch.sh --product <product> [--year Y]`; `launch-inventor.sh` stays as a two-line wrapper, so old menu entries and commands work |
+| Menu entries | `autodesk-inventor-<year>.desktop` | `autodesk-<product>-<year>.desktop`, each calling `launch.sh` with its product and prefix |
+| Setup | `io.github.harvi654.InventorInstaller.desktop`, "Inventor on Linux - Setup" | `io.github.harvi654.WinumSetup.desktop`, "winum Setup"; the old entry is removed when the new one is written |
+| GUI | Inventor's releases, Inventor's downloads | every product of the profiles: installed releases per product, downloads per product, the product's name and icon from its profile |
+| Wine | `~/.local/share/inventor-on-linux/winum-<release>-x86_64` | `~/.local/share/winum/<release>-x86_64`; the old folder becomes a link, `INV_WINE_HOME` still wins |
+| Settings | `~/.config/inventor-on-linux/config.env` | `~/.config/winum/config.env` (read first), the old file still read; per-product values named by product |
+| Logs | `<checkout>/logs/install-*.log`, `inventor-*.log` | `<checkout>/logs/<product>/...` |
+| Prefixes | `~/.wine-inventor<year>` | `~/.wine-<product><year>` (profile `install.prefix`), unchanged for Inventor |
+| Checkout | `~/inventor-on-linux` (`get.sh`) | unchanged: the repository keeps its name; `get.sh` and the Setup update it as now |
+| Variables | `INV_*` | stay `INV_*` (every script, config.env and the AutoCAD and Revit repositories use them); a rename would be its own decision |
+
+Rules for the change:
+
+- **Nothing an installation has stops working**: every old command, path
+  and menu entry keeps working through a wrapper or a link, until a
+  release says it is retired (then into `docs/archive/`).
+- Each step is its own pull request with the release checklist's runs
+  (fresh install, upgrade of a prefix copy), as the steps of the AutoCAD
+  path above.
+- Changes to the user's desktop (menu entries, Setup, Wine's folder) are
+  made by the installer and `update-project.sh`, not by prefix
+  migrations: they are not in a prefix.
+
+Order (after the AutoCAD path's step 3, whose values from the profile
+these steps use):
+
+1. `launch.sh --product`, with `launch-inventor.sh` as its wrapper; the
+   menu entries call it.
+2. "winum Setup": the new desktop entry and window title, the old entry
+   removed; README and screenshots.
+3. The GUI over every product's profile (installed releases, downloads,
+   names).
+4. winum's own folder (`~/.local/share/winum/`), with the link from the
+   old one.
+5. `~/.config/winum/config.env` and logs per product.
 
 ## Python and product profiles (decided 2026-12-04)
 
