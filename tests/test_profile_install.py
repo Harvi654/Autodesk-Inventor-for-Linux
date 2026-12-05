@@ -80,11 +80,13 @@ class Shipped(unittest.TestCase):
             c = create_installer.classify(name)
             self.assertEqual((c["product"], c["role"]), (product, "product"), name)
 
-    def test_install_sh_still_refuses_other_products(self):
-        # install.sh installs only Inventor for users (INV_EXPERIMENTAL_PRODUCTS
-        # lets another product's image through, for working on it)
+    def test_status_per_product(self):
+        # Inventor supported, AutoCAD beta (v0.5.0), Revit experimental
+        self.assertEqual({p: prof.load(p).get("status", "supported") for p in prof.products()},
+                         {"autocad": "beta", "inventor": "supported", "revit": "experimental"})
         text = (ROOT / "scripts/install.sh").read_text()
-        self.assertIn('if [ "$want_product" != inventor ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then', text)
+        self.assertIn('if [ "$want_status" != supported ] && [ "$want_status" != beta ] && '
+                      '[ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then', text)
 
 
 class Validation(unittest.TestCase):

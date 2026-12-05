@@ -2,6 +2,7 @@
   "schema": 1,
   "product": "autocad",
   "name": "Autodesk AutoCAD",
+  "status": "beta",
   "graphics": {
     "dxvk": false,
     "vkd3d_proton": false,
@@ -20,6 +21,7 @@
   },
   "notes": {
     "graphics": "Wine's own Direct3D: with DXVK AutoCAD's overlays disappear, vkd3d-proton crashes orbit (AutoCAD notes 2026-11-17). AutoCAD brings no d3dcompiler_47.dll in a searched folder: native,builtin.",
-    "install": "Measured by the maintainer 2026-12-05 on Create_Installer_ACD_2027_1_1_English_WIN64.exe (built with create_installer.py make, winum-11.23-1): manifest/app.acad.en-US.xml, the update in Q1S/AutoCAD_2027.1.1_Update.exe, setup.xml names en-US only. acad.exe path from the AutoCAD project's installs (docs/autocad-2027-status.md)."
+    "install": "Measured by the maintainer 2026-12-05 on Create_Installer_ACD_2027_1_1_English_WIN64.exe (built with create_installer.py make, winum-11.23-1): manifest/app.acad.en-US.xml, the update in Q1S/AutoCAD_2027.1.1_Update.exe, setup.xml names en-US only. acad.exe path from the AutoCAD project's installs (docs/autocad-2027-status.md).",
+    "status": "Beta from v0.5.0 (maintainer, 2026-12-05): installed, set up and started through the core - 2027.1.1 signs in, draws, orbits, saves and opens files on the maintainer's machine; not compared with Windows yet."
   }
 }

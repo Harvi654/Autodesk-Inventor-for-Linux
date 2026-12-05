@@ -42,12 +42,14 @@ unset _cfg _env_inv _env_save
 # scripts set it themselves. What differs per product for choosing a release
 # and a prefix: the prefix's name (~/.<stem><year>), the main program that
 # tells an installed release (with {year}), the update an image carries, the
-# image's application. Inventor's values are written here, so its path needs
+# image's application, and how far it is supported (supported, beta,
+# experimental). Inventor's values are written here, so its path needs
 # no profile lookup (tests/test_profile_install.py compares them with
 # scripts/profiles/inventor.json); other products' come from profile.py.
 INV_PRODUCT="${INV_PRODUCT:-inventor}"
 if [ "$INV_PRODUCT" = inventor ]; then
     INV_PRODUCT_NAME="Autodesk Inventor"
+    INV_PRODUCT_STATUS=supported
     INV_PREFIX_STEM=wine-inventor
     INV_PRODUCT_EXE="Program Files/Autodesk/Inventor {year}/Bin/Inventor.exe"
     INV_UPDATE_GLOB="Inventor_*_Update.exe"

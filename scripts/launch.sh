@@ -11,9 +11,8 @@
 # client of the same release, installed into Inventor's prefix from its
 # Create Installer); Inventor opened from Vault then finds the services
 # running. scripts/launch-inventor.sh is this with --product inventor.
-# Products other than Inventor start only with INV_EXPERIMENTAL_PRODUCTS=1,
-# until their prefix setup is part of the core (shared-installer-plan.md,
-# "One core, many products").
+# A product whose profile says "experimental" (Revit) starts only with
+# INV_EXPERIMENTAL_PRODUCTS=1; Inventor is supported, AutoCAD beta.
 
 set -uo pipefail
 while [ $# -gt 0 ]; do
@@ -29,7 +28,7 @@ done
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/common.sh"
 # the product's short name in messages: Inventor, AutoCAD, ...
 P_NAME="${INV_PRODUCT_NAME#Autodesk }"
-if [ "$INV_PRODUCT" != inventor ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then
+if [ "$INV_PRODUCT_STATUS" = experimental ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then
     err "starting $P_NAME is not part of this project yet (README, Plans)"
     exit 1
 fi

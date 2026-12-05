@@ -14,6 +14,9 @@ Schema 1:
     schema          1
     product         the file's name without .json
     name            shown to people
+    status          optional: "supported" (default), "beta" (installed and
+                    started for everyone, with a note), "experimental" (only
+                    with INV_EXPERIMENTAL_PRODUCTS=1)
     graphics.dxvk           true: DXVK's d3d8-11 and dxgi (INV_DXVK chooses
                             pinned/system/none); false: Wine's own Direct3D
     graphics.vkd3d_proton   true: vkd3d-proton's d3d12 (INV_VKD3D); false:
@@ -57,6 +60,7 @@ SCHEMA = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROFILES = os.environ.get("INV_PROFILES_DIR") or os.path.join(os.path.dirname(HERE), "profiles")
 D3DCOMPILER = ("native", "native,builtin")
+STATUSES = ("supported", "beta", "experimental")
 
 
 class ProfileError(Exception):
@@ -77,6 +81,7 @@ def validate(product, data):
     need(data.get("schema") == SCHEMA, "schema must be %d" % SCHEMA)
     need(data.get("product") == product, "product must be %r (the file name)" % product)
     need(isinstance(data.get("name"), str) and data["name"], "name missing")
+    need(data.get("status", "supported") in STATUSES, "status: one of %s" % ", ".join(STATUSES))
     g = data.get("graphics")
     need(isinstance(g, dict), "graphics missing")
     need(set(g) == {"dxvk", "vkd3d_proton", "d3dcompiler_47"},
@@ -105,7 +110,7 @@ def validate(product, data):
              "install.exe: a path under drive_c with {year}")
     if "update" in inst:
         need("/" not in inst["update"], "install.update: a file name pattern, no folder")
-    unknown = set(data) - {"schema", "product", "name", "graphics", "create_installer", "install", "notes"}
+    unknown = set(data) - {"schema", "product", "name", "status", "graphics", "create_installer", "install", "notes"}
     need(not unknown, "unknown keys: %s" % ", ".join(sorted(unknown)))
     return data
 
@@ -152,6 +157,7 @@ def install_shell(data):
     i = data["install"]
     values = [
         ("INV_PRODUCT_NAME", data["name"]),
+        ("INV_PRODUCT_STATUS", data.get("status", "supported")),
         ("INV_PREFIX_STEM", i["prefix"]),
         ("INV_PRODUCT_EXE", i["exe"]),
         ("INV_UPDATE_GLOB", i["update"]),

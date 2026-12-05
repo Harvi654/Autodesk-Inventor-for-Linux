@@ -112,9 +112,13 @@ if [ -n "$PRODUCT_OPT" ] && [ -n "$tgt_product" ] && [ "$PRODUCT_OPT" != "$tgt_p
     die "--product $PRODUCT_OPT, but the download is $tgt_product's - give one product's download"
 fi
 want_product="${PRODUCT_OPT:-${tgt_product:-$INV_PRODUCT}}"
-if [ "$want_product" != inventor ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then
-    want_name="$(python3 -I "$COMMON_DIR/profile.py" install-shell "$want_product" 2>/dev/null | sed -n "s/^INV_PRODUCT_NAME=//p" | tr -d "'")"
-    die "the download is ${want_name:-$want_product} - it gets its own prefix, and this installer's path for it is not finished yet (README, Plans); nothing was installed"
+if [ "$want_product" != inventor ]; then
+    want_vals="$(python3 -I "$COMMON_DIR/profile.py" install-shell "$want_product" 2>/dev/null || true)"
+    want_name="$(printf '%s\n' "$want_vals" | sed -n "s/^INV_PRODUCT_NAME=//p" | tr -d "'")"
+    want_status="$(printf '%s\n' "$want_vals" | sed -n "s/^INV_PRODUCT_STATUS=//p" | tr -d "'")"
+    if [ "$want_status" != supported ] && [ "$want_status" != beta ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then
+        die "the download is ${want_name:-$want_product} - it gets its own prefix, and this installer's path for it is not finished yet (README, Plans); nothing was installed"
+    fi
 fi
 if [ "$want_product" != "$INV_PRODUCT" ]; then
     [ -z "${_INV_PRODUCT_DETECTED:-}" ] || die "the product changed twice ($INV_PRODUCT, $want_product) - give --product"
@@ -123,6 +127,11 @@ if [ "$want_product" != "$INV_PRODUCT" ]; then
 fi
 # the product's short name in messages: Inventor, AutoCAD, ...
 P_NAME="${INV_PRODUCT_NAME#Autodesk }"
+# once, not again after the restart for the release (below)
+if [ "$INV_PRODUCT_STATUS" = beta ] && [ -z "${_INV_BETA_NOTED:-}" ]; then
+    warn "$P_NAME is in beta here: it installs, starts and works in first tests, not yet compared with Windows (README)"
+    export _INV_BETA_NOTED=1
+fi
 # The Inventor release from the download names (Inventor_Professional_2027_...,
 # Inventor_2027.1_Update.exe), unless INV_YEAR was given: then the rest of the
 # scripts run for that year (restart with INV_YEAR set). Without --prefix a
@@ -459,17 +468,18 @@ if [ -n "$installed" ] && [ "$installed" != "$INV_YEAR" ]; then
     die "$PREFIX holds $P_NAME $installed, but this run is for $P_NAME $INV_YEAR - start again with INV_YEAR=$installed, or remove $PREFIX and install again"
 fi
 INV_FINISH_MAIN=1 bash "$SCRIPTS_DIR/finish-install.sh"
-# Another product (INV_EXPERIMENTAL_PRODUCTS=1): the prefix is set up by its
-# migrations (0015-base-setup-common, ...); the menu entry is Inventor's
-# until step 5 of "One core, many products"
+# Another product: the prefix is set up by its migrations
+# (0015-base-setup-common, ...); its menu entry has no file types yet
 if [ "$INV_PRODUCT" != inventor ]; then
     step "App launcher and browser login..."
-    info "skipped for $P_NAME (no menu entry yet)"
-    ok "$P_NAME $INV_YEAR is installed and set up in $PREFIX."
-    info "Start it with:"
-    info "    export INV_EXPERIMENTAL_PRODUCTS=1"
+    if [ "$NO_DESKTOP" -eq 1 ]; then info "skipped (--no-desktop)"
+    else bash "$SCRIPTS_DIR/install-desktop-integration.sh"; fi
+    ok "$P_NAME $INV_YEAR is installed."
+    [ "$NO_DESKTOP" -eq 1 ] && info "Start it with:" || info "Start it from your app launcher (\"$INV_PRODUCT_NAME $INV_YEAR\") or with:"
+    [ "$INV_PRODUCT_STATUS" != experimental ] || info "    export INV_EXPERIMENTAL_PRODUCTS=1"
     info "    export INV_PREFIX=$PREFIX"
     info "    bash $SCRIPTS_DIR/launch.sh --product $INV_PRODUCT --year $INV_YEAR"
+    info "The first start asks you to sign in with your Autodesk account in the browser."
     exit 0
 fi
 

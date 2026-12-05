@@ -4,6 +4,7 @@
 #
 # Usage: bash scripts/install-desktop-integration.sh [--uninstall]
 #
+# Another product (INV_PRODUCT=autocad): "Autodesk AutoCAD <year>", see below.
 # One entry per Inventor release ("Autodesk Inventor 2026", "... 2027"), each
 # starting its own prefix, plus "Autodesk Vault <year>" when the Vault client
 # is installed there. The sign-in handler and the file types are shared:
@@ -39,6 +40,63 @@ other_entries() {
 }
 
 VNAME="autodesk-vault-$INV_YEAR"
+
+# Another product (AutoCAD, ...): its own entry "Autodesk <product> <year>",
+# started by launch.sh with its product and prefix, and the shared sign-in
+# handler. No file types of its own yet (.dwg is only offered, as by
+# Inventor's entry); Inventor's file types and Vault stay Inventor's.
+if [ "$INV_PRODUCT" != inventor ]; then
+    PNAME="autodesk-$INV_PRODUCT-$INV_YEAR"
+    MAIN_EXE="$P_C/${INV_PRODUCT_EXE//\{year\}/$INV_YEAR}"
+    if [ "${1:-}" = "--uninstall" ]; then
+        rm -f "$APPS/$PNAME.desktop" "$ICONS/$PNAME.png"
+        update-desktop-database "$APPS" 2>/dev/null || true
+        for k in kbuildsycoca6 kbuildsycoca5; do command -v "$k" >/dev/null && { "$k" >/dev/null 2>&1 || true; break; }; done
+        ok "removed $INV_PRODUCT_NAME $INV_YEAR from the app menu"
+        exit 0
+    fi
+    if [ ! -f "$MAIN_EXE" ]; then
+        warn "no $INV_PRODUCT_NAME $INV_YEAR in $INV_PREFIX - no app menu entry made"
+        exit 0
+    fi
+    mkdir -p "$APPS" "$ICONS" "$BIN"
+    removed="$(remove_wine_menu_entries)"
+    [ "$removed" -eq 0 ] || ok "removed $removed Wine menu entries and file types of $INV_PREFIX"
+    ln -sfn "$SCRIPTS_DIR/adskidmgr-callback.sh" "$BIN/adskidmgr-callback"
+    cat > "$APPS/adskidmgr-handler.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Autodesk Identity Manager
+Exec=$BIN/adskidmgr-callback %u
+MimeType=x-scheme-handler/adskidmgr;
+NoDisplay=true
+EOF
+    xdg-mime default adskidmgr-handler.desktop x-scheme-handler/adskidmgr 2>/dev/null || true
+    ok "adskidmgr:// -> $(xdg-mime query default x-scheme-handler/adskidmgr)"
+    ln -sfn "$SCRIPTS_DIR/launch.sh" "$BIN/winum-launch"
+    python3 -I "$COMMON_DIR/exe-icon.py" "$MAIN_EXE" "$ICONS/$PNAME.png" >/dev/null 2>&1 \
+        && ok "icon extracted from $(basename "$MAIN_EXE")" || warn "icon extraction failed"
+    gtk-update-icon-cache -q -f -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" 2>/dev/null || true
+    exe_lower="$(basename "$MAIN_EXE" | tr '[:upper:]' '[:lower:]')"
+    cat > "$APPS/$PNAME.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$INV_PRODUCT_NAME $INV_YEAR
+GenericName=CAD Application
+Comment=$INV_PRODUCT_NAME $INV_YEAR (Wine)
+Exec=env INV_PREFIX=$(realpath -m "$INV_PREFIX") $BIN/winum-launch --product $INV_PRODUCT --year $INV_YEAR %F
+MimeType=image/vnd.dwg;application/acad;image/x-dwg;image/vnd.dxf;
+Icon=$PNAME
+Terminal=false
+Categories=Graphics;Engineering;
+StartupWMClass=$exe_lower
+Keywords=CAD;Autodesk;${INV_PRODUCT_NAME#Autodesk };
+EOF
+    update-desktop-database "$APPS" 2>/dev/null || true
+    for k in kbuildsycoca6 kbuildsycoca5; do command -v "$k" >/dev/null && { "$k" >/dev/null 2>&1 || true; break; }; done
+    ok "launcher entry: $APPS/$PNAME.desktop"
+    exit 0
+fi
 
 # No entry for a release that is not installed (with no release given, a
 # machine with only 2027 once got one for 2026 after an update)

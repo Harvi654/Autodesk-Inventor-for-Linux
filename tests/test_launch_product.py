@@ -46,15 +46,21 @@ class LaunchProduct(unittest.TestCase):
         r = self.run_script("launch-inventor.sh", INV_YEAR="2027", INV_PRODUCT="autocad")
         self.assertIn("AdskLicensing not found", r.stdout + r.stderr)
 
-    def test_other_products_only_experimental(self):
+    def test_beta_and_experimental_products(self):
+        # AutoCAD is beta: it starts without the switch
         touch(self.home / ".wine-autocad2027/drive_c/Program Files/Autodesk/AutoCAD 2027/acad.exe")
         r = self.run_script("launch.sh", "--product", "autocad", "--year", "2027")
-        self.assertIn("starting AutoCAD is not part of this project yet", r.stdout + r.stderr)
-        self.assertNotEqual(r.returncode, 0)
-        r = self.run_script("launch.sh", "--product", "autocad", "--year", "2027", INV_EXPERIMENTAL_PRODUCTS="1")
         out = r.stdout + r.stderr
+        self.assertNotIn("not part of this project yet", out)
         self.assertNotIn("prefix not built", out)          # acad.exe found in ~/.wine-autocad2027
         self.assertIn("AdskLicensing not found", out)
+        # Revit is experimental: only with INV_EXPERIMENTAL_PRODUCTS=1
+        touch(self.home / ".wine-revit2027/drive_c/Program Files/Autodesk/Revit 2027/Revit.exe")
+        r = self.run_script("launch.sh", "--product", "revit", "--year", "2027")
+        self.assertIn("starting Revit is not part of this project yet", r.stdout + r.stderr)
+        self.assertNotEqual(r.returncode, 0)
+        r = self.run_script("launch.sh", "--product", "revit", "--year", "2027", INV_EXPERIMENTAL_PRODUCTS="1")
+        self.assertIn("AdskLicensing not found", r.stdout + r.stderr)
 
     def test_missing_program(self):
         r = self.run_script("launch.sh", "--product", "autocad", "--year", "2027", INV_EXPERIMENTAL_PRODUCTS="1")
