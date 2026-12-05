@@ -162,6 +162,11 @@ starting point; under Wine they are the same or a little higher:
 
 ## Installation
 
+In short: download one file from Autodesk (step 1), get this project
+(step 2), run the installer (step 3), start Inventor (step 5). Step 1 is
+the only one in a browser; everything else is a command in a terminal or
+the graphical installer.
+
 ### 1. Download Inventor from Autodesk (Create Installer)
 
 Signed in at [manage.autodesk.com](https://manage.autodesk.com):
@@ -172,39 +177,59 @@ Signed in at [manage.autodesk.com](https://manage.autodesk.com):
    Spanish tested).
 3. Click the **arrow** next to **Install** and pick **Download** (not
    "Install", not "Custom Install").
-4. You get **one small file**, e.g.
-   `Create_Installer_INVPROSA_2027_2_English_WIN64.exe` (`_2` = the 2027.2
-   update comes with it) - keep its name and leave it in your Downloads
-   folder (or any folder).
+4. Your browser saves **one small file** into your Downloads
+   folder. Leave it there and keep its name.
 
-That file is Autodesk's own download tool. The installer runs it under Wine
-in a prefix of its own: it downloads Inventor and builds the install image
-(10-30 minutes, no window, no sign-in), then installs from that image.
-Stopped halfway (Ctrl+C, a lost connection, a shutdown), the same command
-goes on from what was already downloaded.
+Your Downloads folder then holds, for example:
 
-- **Disk:** while it runs, the download tool needs about twice the image's
-  size (some 20 GB for Inventor 2027) besides the installation. It works in
-  `~/.cache/inventor-on-linux/media`; with little room in your home folder,
-  put it on another disk: `--media-dir /path/with/room` (in the graphical
-  installer: Options → Where things go → Change…). Afterwards only the image
-  stays there (about 10 GB, needed for repairs; you can delete it).
-- **Vault, Nastran, Tolerance Analysis** and other Inventor add-ons have
-  their own tile and their own Create Installer
-  (`Create_Installer_PLC0000006_..._WIN64.exe` for Vault,
-  `..._NINCAD_...` for Nastran, `..._INVTOL_...` for Tolerance Analysis).
-  **Vault** works this way already: give its Create Installer to the
-  installer (alone, once Inventor is installed, or together with
-  Inventor's) and it goes into Inventor's prefix of the same release.
-  Nastran and Tolerance Analysis follow; Inventor's own download already
-  holds Nastran. AutoCAD (`..._ACD_...`) and Revit (`..._RVT_...`) get
-  their own prefix later ([Plans](#plans)).
-- **Later updates** (e.g. 2027.3): download Inventor again (the new file
-  carries the update), or Autodesk's update download
-  `Inventor_2027.3_Update.exe`, given to the installer next to it.
+```
+~/Downloads/
+├── Create_Installer_INVPROSA_2027_2_English_WIN64.exe     Inventor Professional 2027 (_2 = with the 2027.2 update)
+└── Create_Installer_PLC0000006_2027_1_English_WIN64.exe   optional: Vault Basic 2027 client, an add-on (step 3c)
+```
+
+- `INVPROSA` is Inventor Professional, `2027` the release, `_2` the update
+  that comes with it, `English` the language. With another language or
+  update the name differs - that is fine.
+- That file is Autodesk's own download tool. The installer runs it under
+  Wine in a prefix of its own: it downloads Inventor and builds the install
+  image (10-30 minutes, no window, no sign-in), then installs from that
+  image. Stopped halfway (Ctrl+C, a lost connection, a shutdown), the same
+  command goes on from what was already downloaded.
+- Nothing to unpack, nothing else to download: the update comes inside.
+  You do not need the "Install" web installer or Autodesk Access.
+
+**Where the download goes.** The installer works in
+`~/.cache/inventor-on-linux/media` (or the folder given with
+`--media-dir`); after a run it looks like this:
+
+```
+~/.cache/inventor-on-linux/media/
+└── Create_Installer_INVPROSA_2027_2_English_WIN64/
+    ├── image/        the install image (about 10 GB): Inventor, its update in a folder such as WF5/
+    └── .complete     marks a finished image - the next run uses it instead of downloading again
+```
+
+While the download tool runs it needs about twice the image's size (some
+20 GB for Inventor 2027). With little room in your home folder put it on
+another disk with `--media-dir /path/with/room` (in the graphical
+installer: Options → Where things go → Change…). After the installation
+the image is needed only for a repair; you can delete it.
+
 - The installer reads the release from the file name: 2026 goes to
   `~/.wine-inventor2026`, 2027 to `~/.wine-inventor2027`; both can be
   installed side by side.
+- **Later updates** (e.g. 2027.3): download Inventor again the same way -
+  the new file carries the update - and run step 3 with it; or give
+  Autodesk's update download `Inventor_2027.3_Update.exe` to the
+  installer.
+- **Inventor add-ons** have their own tile and their own Create Installer,
+  and go into Inventor's prefix of the same release: **Vault** client
+  (`Create_Installer_PLC0000006_...`) works now (step 3c); Nastran
+  (`..._NINCAD_...`) and Tolerance Analysis (`..._INVTOL_...`) follow -
+  Inventor's own download already holds Nastran. AutoCAD (`..._ACD_...`)
+  and Revit (`..._RVT_...`) are separate programs and get their own
+  prefix later ([Plans](#plans)).
 
 <details>
 <summary>Older ways that still work: Browser download, an unpacked image</summary>
@@ -215,6 +240,13 @@ goes on from what was already downloaded.
   and `..._db_002_002.7z`, saved into one folder, optionally with
   `Inventor_2027.2_Update.exe`; give the installer that folder. It unpacks
   them into the media folder (about 11 GB).
+
+  ```
+  ~/Downloads/Inventor/
+  ├── Inventor_Professional_2027_English_Win_64bit_db_001_002.exe   small, comes with the .7z
+  ├── Inventor_Professional_2027_English_Win_64bit_db_002_002.7z    several GB
+  └── Inventor_2027.2_Update.exe                                    optional, recommended
+  ```
 - **An already unpacked install image** (a folder with `setup.xml` /
   `manifest/`), e.g. made by Create Installer on Windows: give the
   installer that folder. An update it carries (e.g. in `WF5/`) is installed after
@@ -224,107 +256,106 @@ goes on from what was already downloaded.
 
 </details>
 
-### The easy way: one command
+### 2. and 3. The easy way: one command
 
-With the Create Installer from step 1 in your Downloads folder, run this in a terminal:
+With the Create Installer from step 1 in your Downloads folder, run this in
+a terminal:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
 ```
 
-> **Until v0.4.5 is released (December 2026):** the newest release,
-> v0.4.4, does not know the Create Installer yet - it skips it and stops
-> with "no Autodesk download found". Take the development state instead,
-> which this README describes:
->
-> ```bash
-> export INV_CHANNEL=main
-> ```
-> ```bash
-> bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
-> ```
->
-> If you already ran `get.sh` and it stopped there, switch the existing
-> copy to the development state and start the installer again:
->
-> ```bash
-> git -C ~/inventor-on-linux checkout main && git -C ~/inventor-on-linux pull --ff-only
-> ```
-> ```bash
-> bash ~/inventor-on-linux/scripts/install-gui.sh
-> ```
->
-> The step-by-step way below (`git clone`) already uses the development
-> state. After v0.4.5, **Inventor on Linux - Setup** keeps such a copy
-> up to date with `git pull`.
-
 It installs `git` if needed, downloads this project into `~/inventor-on-linux`
-(the newest release) and starts the graphical installer, which finds the
-download, shows every phase with a progress bar and asks for your password in
-a window. [`get.sh`](get.sh) is short - read it first if you like. Later,
-**Inventor on Linux - Setup** in your app menu repairs or updates the
-installation.
+(the newest release, its signature checked) and starts the graphical
+installer, which finds the download, shows every phase with a progress bar
+and asks for your password in a window. [`get.sh`](get.sh) is short - read
+it first if you like. Later, **Inventor on Linux - Setup** in your app menu
+repairs or updates the installation. Then go on with step 4 or 5.
 
-Or step by step:
+Or step by step in a terminal - steps 2 and 3:
 
 ### 2. Get this project
 
 ```bash
 git clone https://github.com/Harvi654/Autodesk-Inventor-for-Linux.git ~/inventor-on-linux
+```
+
+```bash
 cd ~/inventor-on-linux
 ```
 
 ### 3. Install
 
+**3a. Inventor** - give the installer the file from step 1:
+
 ```bash
 bash scripts/install.sh ~/Downloads/Create_Installer_INVPROSA_2027_2_English_WIN64.exe
 ```
 
-With little room in your home folder add `--media-dir /path/with/room`
-(see step 1).
+With little room in your home folder, put the download on another disk:
 
-Run it as your normal user; it asks for your password when it needs `sudo`
-(system packages only). On Arch it installs only the packages that are
-missing; Arch does not support partial upgrades, so missing packages come with
-`pacman -Syu` (your system is updated too), and pacman asks before it changes
-anything - the graphical installer stops and shows the command to run instead.
-With everything already installed, the system is left alone. It installs the
-system packages (official Arch repositories only), downloads this project's
-Wine (~220 MB, see [How it works](#how-it-works)), runs Autodesk's Create
-Installer to download Inventor, runs Autodesk's installers, sets up the Wine prefix and adds Inventor to your app
-launcher.
+```bash
+bash scripts/install.sh --media-dir /path/with/room ~/Downloads/Create_Installer_INVPROSA_2027_2_English_WIN64.exe
+```
+
+It goes through eight phases: `[1/8]` checking your system, `[2/8]`
+system packages, `[3/8]` Wine (this project's [winum](#how-it-works),
+~220 MB), `[4/8]` looking at the download (here Autodesk's download tool
+runs, 10-30 minutes), `[5/8]` Autodesk's installers (15-40 minutes),
+`[6/8]` updates and add-ons, `[7/8]` setting up the prefix, `[8/8]` the
+app launcher. Run it as your normal user; it asks for
+your password when it needs `sudo` (system packages only). On Arch it
+installs only the packages that are missing; Arch does not support partial
+upgrades, so missing packages come with `pacman -Syu` (your system is
+updated too), and pacman asks before it changes anything - the graphical
+installer stops and shows the command to run instead. With everything
+already installed, the system is left alone.
 
 Before anything is installed it asks you to agree to Autodesk's terms - the
 [License and Services Agreement / Terms of Use](https://www.autodesk.com/company/terms-of-use/en/general-terms)
-that Autodesk's own installer shows on Windows - once per prefix (type `yes`;
-`--accept-autodesk-terms` for unattended runs; the graphical installer has a
-tick box).
+that Autodesk's own installer shows on Windows - once per prefix (type `yes`
+and press Enter; `--accept-autodesk-terms` for unattended runs; the
+graphical installer has a tick box).
 
-If it stops, fix what it reports and run the same command again - finished
-steps are skipped. The log is in `logs/install-*.log`.
+**3b. If it stops:** fix what it reports and run the **same command
+again** - finished steps are skipped and a stopped download goes on. The
+log is in `~/inventor-on-linux/logs/install-*.log`.
+
+**3c. Add-ons, e.g. the Vault client** - after Inventor, with the add-on's
+own Create Installer from step 1 (it goes into Inventor's prefix of the
+same release):
+
+```bash
+bash scripts/install.sh ~/Downloads/Create_Installer_PLC0000006_2027_1_English_WIN64.exe
+```
+
+Both files can also be given in one command. Vault
+Explorer then has its own entry in the app menu (**Autodesk Vault 2027**);
+Inventor's **Vault** tab needs a Vault server (Autodesk's Vault Server runs
+on Windows) and a Vault project in Inventor (File → Manage → Projects →
+New → New Vault Project), as on Windows.
 
 Options: `--no-content` (leave out Content Center), `--no-trueview` (leave
 out DWG TrueView, which Autodesk's own installer adds with Inventor on
 Windows), `--no-electrical` (likewise for the Electrical Catalog Browser),
-`--prefix DIR`, `--accept-autodesk-terms`, `--help` for the rest.
+`--media-dir DIR`, `--prefix DIR`, `--accept-autodesk-terms`, `--help` for
+the rest. The default plan skips Autodesk Access and the ODIS installer,
+including their alternate package names. For a product image, `--with NAME`
+in `scripts/install-from-image.py` includes the named package.
 
-The default plan skips Autodesk Access and the ODIS installer, including
-their alternate package names. For a product image, `--with NAME` in
-`scripts/install-from-image.py` includes the named package.
-
-**Or with a window (new, being tested):**
+**Or with a window:**
 
 ```bash
 bash scripts/install-gui.sh
 ```
 
-The same installation with a window: it checks your system, finds Autodesk's
-download in your Downloads folder, shows the eight phases with a progress bar
-and the installer's output, and asks for your password in a dialog. It needs
-GTK 4 for Python and installs it first if it is missing. It lists the
-installed releases (each with a Start button), installs the release of the
-selected download next to them - or repairs it - and can update this project
-and its Wine. Uninstall removes releases one by one.
+The same installation with a window: it checks your system, finds
+Autodesk's download in your Downloads folder, shows the eight phases with a
+progress bar and the installer's output, and asks for your password in a
+dialog. It needs GTK 4 for Python and installs it first if it is missing.
+It lists the installed releases (each with a Start button), installs the
+release of the selected download next to them - or repairs it - and can
+update this project and its Wine. Uninstall removes releases one by one.
 
 **In a virtual machine** Inventor needs a Vulkan device: without 3D
 acceleration its windows stay white. The installer warns about it; for a
@@ -428,10 +459,11 @@ export INV_YEAR=2027
 ```
 
 ```bash
-bash ~/inventor-on-linux/scripts/install.sh ~/Downloads/Inventor
+bash ~/inventor-on-linux/scripts/install.sh ~/Downloads/Create_Installer_INVPROSA_2027_2_English_WIN64.exe
 ```
 
-(`~/Downloads/Inventor` is the folder with Autodesk's download.) The menu
+(the Create Installer from step 1; the image it built is used again, if it
+is still in the media folder). The menu
 entry is written again for the new prefix. The old prefix is kept as
 `.old` - the scripts ignore it - until the new one works; then
 `rm -rf ~/.wine-inventor2027.old`. If `config.env` names the prefix
