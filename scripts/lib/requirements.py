@@ -22,6 +22,7 @@ Only a warning, never a stop. Not used by what the Nix build runs
 """
 import argparse
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -169,6 +170,38 @@ def mem_check(req=None, path=None):
     return "ok", "memory: %s" % shown
 
 
+def vulkan_check(run=subprocess.run):
+    """(level, text) about the Vulkan devices Wine's DXVK and vkd3d-proton
+    would draw with: 'ok', 'warn' (only a software device such as llvmpipe:
+    very slow), 'bad' (none: Inventor's windows stay white - seen in a
+    virtual machine without 3D acceleration, 2026-12-05) or 'unknown'
+    (vulkaninfo missing; the system packages bring it)."""
+    try:
+        out = run(["vulkaninfo", "--summary"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "unknown", "Vulkan: not checked (vulkaninfo is installed with the system packages)"
+    # one "GPU<n>:" block per device; deviceType comes before deviceName
+    devices, cur = [], None
+    for line in out.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("GPU") and stripped.endswith(":"):
+            cur = {}
+            devices.append(cur)
+            continue
+        key, _, value = stripped.partition("=")
+        if cur is not None and key.strip() in ("deviceName", "deviceType"):
+            cur[key.strip()] = value.strip()
+    devices = [(d.get("deviceName", "?"), d.get("deviceType", "")) for d in devices if d]
+    if not devices:
+        return "bad", ("Vulkan: no device - Inventor cannot draw its windows (they stay white). In a virtual "
+                       "machine turn on 3D acceleration, or install the software Vulkan driver (Arch: "
+                       "vulkan-swrast; Debian/Ubuntu, Fedora: mesa-vulkan-drivers) - very slow, for tests only")
+    names = ", ".join(n for n, _ in devices)
+    if all(t.endswith("_CPU") for _, t in devices):
+        return "warn", "Vulkan: only a software device (%s) - Inventor runs, but very slowly" % names
+    return "ok", "Vulkan: %s" % names
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -184,8 +217,13 @@ def main(argv=None):
     d.add_argument("--create-installer", action="store_true",
                    help="the media folder holds a Create Installer's download cache and image")
     sub.add_parser("mem")
+    sub.add_parser("vulkan")
     a = ap.parse_args(argv)
     req = load()
+    if a.cmd == "vulkan":
+        level, text = vulkan_check()
+        print("%s\t%s" % (level, text))
+        return 0
     if a.cmd == "mem":
         level, text = mem_check(req)
         print("%s\t%s" % (level, text))

@@ -154,6 +154,18 @@ for k in kbuildsycoca6 kbuildsycoca5; do command -v "$k" >/dev/null && { "$k" >/
 ok "launcher entry: $APPS/$NAME.desktop"
 ok "file types: .ipt .iam .idw .ipn .ipj open in $(xdg-mime query default application/x-autodesk-inventor-part 2>/dev/null), own icons: ${OWN_ICONS:-none found}"
 info "(a file manager that is open shows the new icons after a restart: close Dolphin, or nautilus -q)"
+# A file manager from Flatpak runs in a sandbox that does not see the file
+# types and icons registered above (opening files works through the portal).
+# Its permissions are the user's to grant, so this only says how (checked in
+# a VM with Dolphin from Flathub, 2026-12-05).
+if command -v flatpak >/dev/null; then
+    for fm in org.kde.dolphin org.gnome.Nautilus; do
+        if flatpak info "$fm" >/dev/null 2>&1; then
+            info "$fm is a Flatpak and does not see these icons; to let it (read-only):"
+            info "  flatpak override --user --filesystem=xdg-data/mime:ro --filesystem=xdg-data/icons:ro $fm"
+        fi
+    done
+fi
 
 BROWSER_DEFAULT="$(xdg-settings get default-web-browser 2>/dev/null || true)"
 info "Default browser (used for the Autodesk login): ${BROWSER_DEFAULT:-<not set - run: xdg-settings set default-web-browser firefox.desktop>}"

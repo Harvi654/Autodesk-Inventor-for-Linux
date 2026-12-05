@@ -291,6 +291,15 @@ installed releases (each with a Start button), installs the release of the
 selected download next to them - or repairs it - and can update this project
 and its Wine. Uninstall removes releases one by one.
 
+**In a virtual machine** Inventor needs a Vulkan device: without 3D
+acceleration its windows stay white. The installer warns about it; for a
+test install the software driver (`vulkan-swrast` on Arch,
+`mesa-vulkan-drivers` on Debian/Ubuntu/Fedora) - it works, but slowly.
+**A file manager from Flatpak** (e.g. Dolphin from Flathub) opens Inventor's
+files, but shows their icons only with access to them - the installer
+prints the command:
+`flatpak override --user --filesystem=xdg-data/mime:ro --filesystem=xdg-data/icons:ro org.kde.dolphin`.
+
 ### 4. Hyprland only: window rules
 
 On other desktops skip this step. Add to `~/.config/hypr/hyprland.conf`:
