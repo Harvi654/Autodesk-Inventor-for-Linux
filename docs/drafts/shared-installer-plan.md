@@ -418,7 +418,14 @@ From the outside review in [one-core-many-products.md](one-core-many-products.md
   yet). `fix-acadprivate.sh` is not needed any more: the installer expands
   `%ACAD_INSTALL_PATH%` from `setup.xml` (maintainer, 2026-12-05:
   `AcJab.dll` is in `AutoCAD 2027\`, none in `Program Files\`); it moves to
-  the AutoCAD repository's archive.
+  the AutoCAD repository's archive. Maintainer's run the same evening
+  (winum-11.23-1, AMD RX 9060 XT, KDE Plasma 6 on Wayland; AutoCAD on
+  Wine's own Direct3D by its profile): the prefix from the first core
+  install set up by 0002, 0011 and 0015 (`[1/10]`-`[10/10]`), started with
+  `launch.sh --product autocad`; About shows AutoCAD 2027.1.1, the Start
+  page (WebView2) draws, sign-in, drawing, orbit, save, open and the
+  sample drawings work; AutoCAD exited with code 96 when closed (not yet
+  compared with Windows).
 - **Order to an AutoCAD beta:** (1) `PRODUCTS` with its test; (2) release,
   prefix and image values from the profile, `--product` to override
   `target.py` (*done 2026-12-05:* common.sh chooses release and prefix by
