@@ -19,8 +19,9 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
 - `scripts/lib/migrations.sh` + `scripts/lib/migrations/` - numbered prefix
   migrations (state and backups in `<prefix>/.inventor-on-linux/`);
   `scripts/migrate-prefix.sh` runs them, `finish-install.sh` runs them all.
-- `scripts/launch-inventor.sh` - starts Identity Manager, licensing service,
-  then Inventor. `scripts/lib/common.sh` - shared settings, release/prefix
+- `scripts/launch.sh` - starts Identity Manager, licensing service, then
+  the product's program (`--product`, `--year`, `--app vault`);
+  `scripts/launch-inventor.sh` is its old name for Inventor (menu entries). `scripts/lib/common.sh` - shared settings, release/prefix
   detection (`INV_YEAR`, `INV_PREFIX`, `inventor_installs`).
 - Wine: [winum](https://github.com/Harvi654/winum) since winum-11.20-1 -
   `wine/version.env` names the release, `wine/SHA256SUMS` its checksum,

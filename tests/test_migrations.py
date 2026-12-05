@@ -1029,7 +1029,7 @@ class Migrations(unittest.TestCase):
         self.assertFalse((p / "x-done").exists())
         self.assertNotIn("done.0002-x", self.state(p))
         # the launcher says so instead of "updating the prefix stopped"
-        launcher = (ROOT / "scripts" / "launch-inventor.sh").read_text()
+        launcher = (ROOT / "scripts" / "launch.sh").read_text()
         self.assertIn('if [ "$mig_rc" -eq "$MIG_LOCKED" ]; then', launcher)
 
     def test_lock_is_not_kept_by_a_process_a_step_leaves(self):

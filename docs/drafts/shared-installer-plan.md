@@ -416,7 +416,15 @@ From the outside review in [one-core-many-products.md](one-core-many-products.md
   in common.sh, compared with its profile by a test; `install.sh` restarts
   itself for the downloads' product; for users it still installs only
   Inventor, `INV_EXPERIMENTAL_PRODUCTS=1` installs another product's image
-  into its own prefix and stops before the setup); (3) `launch.sh --product`; (4) the common/Inventor split
+  into its own prefix and stops before the setup); (3) `launch.sh --product` (*done 2026-12-05:* `launch-inventor.sh` became
+  `launch.sh`, with `--product`, `--year`, `--app`; the old name is a
+  one-line wrapper with `--product inventor`; other products start only
+  with `INV_EXPERIMENTAL_PRODUCTS=1` and skip Inventor's add-in, .NET and
+  file-icon steps. The first AutoCAD install through the core, the same
+  day: `Create_Installer_ACD_2027_1_1_English_WIN64.exe` with
+  `INV_EXPERIMENTAL_PRODUCTS=1` into a new prefix - product detected,
+  release 2027, the `Q1S/` update installed, language en-US, no failed
+  step, the prefix recorded as `autocad 2027`); (4) the common/Inventor split
   above and AutoCAD's own steps; (5) AutoCAD's golden plan and checklist
   section; (6) the AutoCAD repository's README (install through the core,
   a works / partly / does not work table); (7) a core release that says it
