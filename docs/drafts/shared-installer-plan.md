@@ -373,6 +373,54 @@ these steps use):
    old one.
 5. `~/.config/winum/config.env` and logs per product.
 
+## One core, many products (agreed 2026-12-05)
+
+From the outside review in [one-core-many-products.md](one-core-many-products.md)
+(PR #100), taken over by the maintainer and the installer's assistant on
+2026-12-05:
+
+- **Which repository holds what:** this repository is the core for every
+  product - installer, launcher, Setup, migrations, each product's
+  profile, setup steps and migrations, and the releases (one version for
+  every product). A product repository (AutoCAD, Revit) holds status,
+  findings, measurements, docs and research tools, and links to the
+  installation; no copies of scripts, no submodule. Issues: installation,
+  launcher and Setup problems here, labelled `product: <product>`; how
+  the program behaves under Wine in the product's repository.
+- **Rule 1 - every migration names its products**, in a separate list
+  `scripts/lib/migrations/PRODUCTS` (maintainer's choice, 2026-12-05: the
+  step files and `SHA256SUMS` stay untouched, "never edit an old
+  migration" keeps no exception). *Done 2026-12-05.*
+- **Rule 2 - shared code does not name products:** what differs is a
+  profile value or a script under `scripts/products/<product>/` (a new
+  folder: `nix/inventor.nix`'s filesets name it when a Nix-run script
+  uses it). A test counts product names in `scripts/lib/` outside an
+  allow-list and fails when the count goes up.
+- **Rule 3 - a core release checks every product:** the release
+  checklist gets an AutoCAD section (fresh install from its Create
+  Installer, its golden plan); a skipped AutoCAD run is recorded as
+  deferred, and AutoCAD's golden plan must then be unchanged.
+- **The largest item before a first AutoCAD install** (added by the
+  installer's assistant): `0001-base-setup` and `finish-install.sh`'s 13
+  steps mix what every product needs (Windows version, fonts, isolation,
+  WebView2, the Wine runtime) with Inventor's (add-ins, Content Center,
+  RealDWG, project files, registration). They are split into a common
+  base and Inventor's part - new steps, listed in `PRODUCTS` - before
+  AutoCAD's prefix is set up by the core; AutoCAD's own steps
+  (`setup-prefix.sh`, `fix-acadprivate.sh` in its repository) become its
+  steps here.
+- **Order to an AutoCAD beta:** (1) `PRODUCTS` with its test; (2) release,
+  prefix and image values from the profile, `--product` to override
+  `target.py`; (3) `launch.sh --product`; (4) the common/Inventor split
+  above and AutoCAD's own steps; (5) AutoCAD's golden plan and checklist
+  section; (6) the AutoCAD repository's README (install through the core,
+  a works / partly / does not work table); (7) a core release that says it
+  installs AutoCAD (e.g. v0.5.0, "AutoCAD beta"), after which the AutoCAD
+  repository can become public.
+- Steps 4 and 5 of "One Setup and one launcher" (winum's own folder,
+  `~/.config/winum/`, logs per product) wait until something needs them.
+  Renaming this repository is decided once AutoCAD is stable.
+
 ## Python and product profiles (decided 2026-12-04)
 
 The maintainer takes items 1, 3 and 4 of section 5 of

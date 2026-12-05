@@ -1,0 +1,30 @@
+# Which products each prefix migration is for (decided 2026-12-05,
+# docs/drafts/shared-installer-plan.md, "One core, many products"):
+#   <migration id>  <products: profile names from scripts/profiles/, or all>
+# The runner runs a step only in a prefix of a product named here (the
+# prefix's product: its record .inventor-on-linux/product, else the main
+# program found in it, scripts/lib/target.py). A step that is not for the
+# prefix's product is left out and not recorded, so naming one more product
+# here later reaches prefixes of that product on their next run.
+# This list, not the step files, carries the products: the step files stay
+# as they were written (never edited, SHA256SUMS). tests/test_migrations.py
+# checks that every step is listed once and every name has a profile.
+#
+# Every step up to 0014 was written and tested for Inventor. Candidates for
+# "all" once AutoCAD's prefix is tested with them: 0002 (the Wine runtime),
+# 0006 (tar.exe), 0007/0008 (%PUBLIC% in Autodesk's registry strings), 0011
+# (Wine's menu builder off).
+0001-base-setup                    inventor
+0002-winum-runtime                 inventor
+0003-x11-driver-inventor           inventor
+0004-enable-hydra                  inventor
+0005-inventor-registration         inventor
+0006-bsdtar-tar-exe                inventor
+0007-public-documents-paths        inventor
+0008-public-documents-paths-wow64  inventor
+0009-vkd3d-proton-winum            inventor
+0010-default-addins-on             inventor
+0011-winemenubuilder-off           inventor
+0012-tutorial-off-without-dotnet48 inventor
+0013-assistant-off-programdata     inventor
+0014-vault-dpi-aware               inventor

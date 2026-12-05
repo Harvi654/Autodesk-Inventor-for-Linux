@@ -17,6 +17,8 @@
 #                  A word list, or one path per line when a path has a space
 #                  (Program Files)
 #   MIG_OPTIONAL=1 never run unless asked for by name (large changes)
+# Which products a step is for is not in the step but in migrations/PRODUCTS
+# (one line per step); a step runs only in a prefix of one of them.
 # Every step runs in a subshell with set -Eeuo pipefail. If it fails, what
 # was saved is put back and the run stops: a prefix is never left half
 # changed by a step.
@@ -58,6 +60,38 @@ mig_files() {   # all step files, in order
 
 mig_id() { basename "$1" .sh; }
 
+# The product a prefix is for: its record, else the main program found in it
+# (scripts/lib/target.py); a prefix with neither (one being made) is the
+# product this run is for (INV_PRODUCT, inventor by default). Set once per
+# run in MIG_PRODUCT.
+mig_prefix_product() {
+    local found
+    found="$(python3 -I "$COMMON_DIR/target.py" prefix "$WINEPREFIX" | cut -f1 | sort -u)" || return 1
+    case "$(printf '%s\n' "$found" | sed '/^$/d' | wc -l)" in
+        0) echo "${INV_PRODUCT:-inventor}" ;;
+        1) echo "$found" ;;
+        *) err "$WINEPREFIX holds several programs ($(echo $found)) - one program per prefix; migrations stop"; return 1 ;;
+    esac
+}
+
+# The products a step is for (migrations/PRODUCTS). Without that file (the
+# tests' own step folders) every step is for every product; a step missing
+# from it is Inventor's, as every step was before the list.
+mig_products() {   # ID -> words
+    local list="$MIG_DIR/PRODUCTS"
+    [ -f "$list" ] || { echo all; return 0; }
+    awk -v id="$1" '!/^[[:space:]]*(#|$)/ && $1 == id { $1 = ""; sub(/^ +/, ""); print; found = 1 }
+                    END { if (!found) print "inventor" }' "$list"
+}
+
+mig_for_prefix() {   # ID -> 0 when the step is for MIG_PRODUCT
+    local w
+    for w in $(mig_products "$1"); do
+        [ "$w" = all ] || [ "$w" = "${MIG_PRODUCT:-inventor}" ] && return 0
+    done
+    return 1
+}
+
 mig_is_optional() { grep -q '^MIG_OPTIONAL=1' "$1"; }
 
 mig_done() { [ -n "$(mig_state_get "done.$1")" ]; }
@@ -79,6 +113,7 @@ mig_pending() {   # ids of the steps this prefix has not had (optional ones left
     while IFS= read -r f; do
         mig_done "$(mig_id "$f")" && continue
         mig_is_optional "$f" && continue
+        mig_for_prefix "$(mig_id "$f")" || continue
         mig_id "$f"
     done < <(mig_files)
 }
@@ -276,6 +311,7 @@ _run_migrations() {
         esac
         shift
     done
+    MIG_PRODUCT="$(mig_prefix_product)" || return 1
     local busy
     if busy="$(mig_prefix_busy)"; then
         err "$busy is running in $WINEPREFIX - close Inventor and run again (nothing open: WINEPREFIX=$WINEPREFIX wineserver -k)"
@@ -294,13 +330,15 @@ _run_migrations() {
             f="$MIG_DIR/$id.sh"
             [ -f "$f" ] || f="$(mig_files | grep "/$id-[^/]*\.sh$" | head -1)"
             [ -n "$f" ] && [ -f "$f" ] || { err "no migration $id"; return 1; }
+            mig_for_prefix "$(mig_id "$f")" ||
+                { err "$(mig_id "$f") is for $(mig_products "$(mig_id "$f")"), not for this prefix's $MIG_PRODUCT (migrations/PRODUCTS)"; return 1; }
             todo+=("$f")
         done
     else
         while IFS= read -r f; do
             id="$(mig_id "$f")"
-            if [ "$with_base" = 1 ] && [ "$id" = 0001-base-setup ]; then todo+=("$f"); continue; fi
-            if mig_done "$id" || mig_is_optional "$f"; then continue; fi
+            if [ "$with_base" = 1 ] && [ "$id" = 0001-base-setup ] && mig_for_prefix "$id"; then todo+=("$f"); continue; fi
+            if mig_done "$id" || mig_is_optional "$f" || ! mig_for_prefix "$id"; then continue; fi
             if [ "$adopt" = 1 ] && [ "$dry" = 1 ] && [ "$id" = 0001-base-setup ]; then continue; fi
             if mig_deferred_recently "$id"; then
                 info "$id: put off earlier (cannot be done now) - not tried again yet"
@@ -323,7 +361,8 @@ _run_migrations() {
 # One line per step: done/pending/optional and when.
 mig_status() {
     local f id v adopted=0
-    echo "prefix $WINEPREFIX (Inventor $INV_YEAR)"
+    MIG_PRODUCT="$(mig_prefix_product)" || return 1
+    echo "prefix $WINEPREFIX ($MIG_PRODUCT $INV_YEAR)"
     # read-only: a prefix from before migrations is shown as it would be adopted
     [ ! -f "$(mig_state_file)" ] && [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ] && adopted=1
     while IFS= read -r f; do
@@ -331,6 +370,7 @@ mig_status() {
         v="$(mig_state_get "done.$id")"
         [ -z "$v" ] && [ "$adopted" = 1 ] && [ "$id" = 0001-base-setup ] && v="before migrations - adopted on the first run"
         if [ -n "$v" ]; then printf '  done      %s (%s)\n' "$id" "$v"
+        elif ! mig_for_prefix "$id"; then printf '  not for   %s (%s only)\n' "$id" "$(mig_products "$id")"
         elif mig_is_optional "$f"; then printf '  optional  %s\n' "$id"
         elif [ -n "$(mig_state_get "deferred.$id")" ]; then printf '  put off   %s (cannot be done now; tried again later)\n' "$id"
         else printf '  pending   %s\n' "$id"; fi
