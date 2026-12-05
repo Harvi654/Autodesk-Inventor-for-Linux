@@ -336,13 +336,23 @@ if [ -n "$PRODUCT" ] && [ "$NO_IMAGE_UPDATES" -eq 0 ]; then
     mapfile -t IMAGE_UPDATES < <(image_updates_to_add "$PRODUCT")
     UPDATES=("${IMAGE_UPDATES[@]}" "${UPDATES[@]}")
 fi
+# An add-on alone goes into a prefix that already holds Inventor of its
+# release. Checked before "no download found", which an add-on alone would
+# otherwise hit (maintainer, 2026-12-05: Vault's Create Installer stopped
+# there, with INV_PREFIX still exported from a test run naming an empty
+# prefix); the message names the prefixes that do hold Inventor <year>.
+if [ -z "$PRODUCT" ] && [ ${#ADDONS[@]} -gt 0 ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
+    with_inventor="$(inventor_installs | awk -F'\t' -v y="$INV_YEAR" '$1 == y {print "      " $2}')"
+    if [ -n "$with_inventor" ]; then
+        die "add-ons go into Inventor $INV_YEAR's prefix, and there is no Inventor in $PREFIX - give the prefix that holds it with --prefix (check INV_PREFIX in your environment: echo \$INV_PREFIX):
+$with_inventor"
+    fi
+    die "add-ons go into Inventor $INV_YEAR's prefix, and there is no Inventor in $PREFIX yet - install Inventor first (its Create Installer, alone or together with the add-on)"
+fi
 if [ -z "$PRODUCT" ] && [ ${#EXES[@]} -eq 0 ] && [ ${#UPDATES[@]} -eq 0 ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
     die "no Autodesk download found in: ${ARGS[*]} (expected the ..._db_..._002.7z / .exe files - see README, step 1)"
 fi
 if [ -z "$PRODUCT" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
-    if [ ${#ADDONS[@]} -gt 0 ]; then
-        die "add-ons go into Inventor $INV_YEAR's prefix, and there is no Inventor in $PREFIX yet - install Inventor first (its Create Installer, alone or together with the add-on)"
-    fi
     die "none of the downloads is the Inventor installer itself (only updates?)"
 fi
 [ -n "$PRODUCT" ] && ok "Inventor: $PRODUCT"
