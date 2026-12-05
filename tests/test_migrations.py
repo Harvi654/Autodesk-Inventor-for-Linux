@@ -1080,6 +1080,73 @@ class Migrations(unittest.TestCase):
             self.assertNotIn("EnableHydra", (x / "user.reg").read_text())
 
 
+    def runner(self, prefix, *args, **extra):
+        """The runner itself, as finish-install.sh calls it: migrate-prefix.sh
+        is Inventor's command and stops for a prefix without Inventor."""
+        script = ('set -Eeuo pipefail; source scripts/lib/common.sh; source "$COMMON_DIR/configure.sh"; '
+                  'source "$COMMON_DIR/migrations.sh"; : >> "$LOGDIR/setup-wine.log"; run_migrations "$@"')
+        return subprocess.run(["bash", "-c", script, "runner"] + list(args), cwd=str(ROOT),
+                              env=self.env(prefix, **extra), capture_output=True, text=True)
+
+    def product_migrations(self, name):
+        mdir = self.fake_migrations(
+            name,
+            **{"0002_common": 'MIG_DESC="common"\nmig_apply() { touch "$WINEPREFIX/common-done"; }\n',
+               "0003_inventor_only": 'MIG_DESC="inv"\nmig_apply() { touch "$WINEPREFIX/inventor-done"; }\n',
+               "0004_autocad_only": 'MIG_DESC="acad"\nmig_apply() { touch "$WINEPREFIX/autocad-done"; }\n'})
+        (mdir / "PRODUCTS").write_text("# test\n0001-base-setup all\n0002-common all\n"
+                                       "0003-inventor-only inventor\n0004-autocad-only autocad\n")
+        return mdir
+
+    def test_step_for_another_product_is_left_out(self):
+        p = self.prefix(runtime="winum")
+        mdir = self.product_migrations("migs-products")
+        out = self.migrate(p, INV_MIG_DIR=str(mdir))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((p / "common-done").exists())
+        self.assertTrue((p / "inventor-done").exists())
+        self.assertFalse((p / "autocad-done").exists())
+        st = self.state(p)
+        self.assertNotIn("done.0004-autocad-only", st, "left out, not recorded: a later list may include it")
+        status = self.migrate(p, "--status", INV_MIG_DIR=str(mdir)).stdout
+        self.assertIn("not for   0004-autocad-only (autocad only)", status)
+        out = self.migrate(p, "--run", "0004", INV_MIG_DIR=str(mdir))
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("not for this prefix's inventor", out.stdout + out.stderr)
+        self.assertFalse((p / "autocad-done").exists())
+
+    def test_autocad_prefix_gets_only_its_steps(self):
+        p = self.home / ".wine-autocad2027"
+        exe = p / "drive_c" / "Program Files" / "Autodesk" / "AutoCAD 2027" / "acad.exe"
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b"")
+        for r in ("system.reg", "user.reg", "userdef.reg"):
+            (p / r).write_text("WINE REGISTRY Version 2\n")
+        (p / ".inventor-on-linux").mkdir()
+        (p / ".inventor-on-linux" / "state").write_text("schema=1\ndone.0001-base-setup=2026-12-05 test\n")
+        mdir = self.product_migrations("migs-acad")
+        self.logs.mkdir(exist_ok=True)
+        out = self.runner(p, INV_MIG_DIR=str(mdir))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((p / "common-done").exists())
+        self.assertTrue((p / "autocad-done").exists())
+        self.assertFalse((p / "inventor-done").exists())
+
+    def test_real_steps_are_inventors_until_tested_elsewhere(self):
+        # every step up to 0014 was written for Inventor; an AutoCAD prefix
+        # gets none of them until the list says so
+        p = self.home / ".wine-autocad2027"
+        exe = p / "drive_c" / "Program Files" / "Autodesk" / "AutoCAD 2027" / "acad.exe"
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b"")
+        for r in ("system.reg", "user.reg", "userdef.reg"):
+            (p / r).write_text("WINE REGISTRY Version 2\n")
+        self.logs.mkdir(exist_ok=True)
+        out = self.runner(p, "--dry-run")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("nothing to do", out.stdout + out.stderr)
+
+
 class MigrationFilesAreNeverEdited(unittest.TestCase):
     """A change to the prefix is a new migration file, never an edit of an
     old one (AGENTS.md): every file is listed with its SHA-256 in
@@ -1095,6 +1162,23 @@ class MigrationFilesAreNeverEdited(unittest.TestCase):
         for name in files:
             self.assertEqual(hashlib.sha256((MIGRATIONS / name).read_bytes()).hexdigest(), sums[name],
                              "%s was edited - write a new migration instead" % name)
+
+    # --- which products a step is for (migrations/PRODUCTS, 2026-12-05) ---
+    def test_products_list_names_every_step_once(self):
+        listed = {}
+        for line in (MIGRATIONS / "PRODUCTS").read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            mid, *products = line.split()
+            self.assertNotIn(mid, listed, "%s listed twice in PRODUCTS" % mid)
+            self.assertTrue(products, "%s names no product" % mid)
+            listed[mid] = products
+        files = sorted(p.stem for p in MIGRATIONS.glob("[0-9][0-9][0-9][0-9]-*.sh"))
+        self.assertEqual(sorted(listed), files, "every migration is listed in PRODUCTS (and nothing else)")
+        known = {p.stem for p in (ROOT / "scripts" / "profiles").glob("*.json")} | {"all"}
+        for mid, products in listed.items():
+            self.assertLessEqual(set(products), known, "%s: a product without a profile" % mid)
 
     def test_finish_install_changes_the_prefix_only_through_migrations(self):
         text = (ROOT / "scripts" / "finish-install.sh").read_text()

@@ -26,6 +26,17 @@ only through a new step. When a change to such a function matters for
 existing prefixes, it needs its own step (as 0012 did for the add-in
 list).
 
+**Which products a step is for** is in `PRODUCTS` (one line per step:
+`<id> <products>`, profile names from `scripts/profiles/` or `all`), not in
+the step file, so the files stay as they were written. A step runs only in
+a prefix of a product it names; the prefix's product is its record
+(`.inventor-on-linux/product`) or the main program found in it
+(`scripts/lib/target.py`). A step that is not for the prefix's product is
+left out and not recorded: naming one more product later reaches that
+product's prefixes on their next run. A new step gets its line in the same
+commit; `tests/test_migrations.py` checks that every step is listed once
+and every product has a profile. Every step up to 0014 is Inventor's.
+
 ## A step
 
 `NNNN-<what>.sh`, sourced by a new `bash -Eeuo pipefail` for the prefix in
