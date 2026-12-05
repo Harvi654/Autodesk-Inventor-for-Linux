@@ -160,18 +160,18 @@ starting point; under Wine they are the same or a little higher:
 
 ### 1. Download Inventor from Autodesk (Create Installer)
 
-Signed in at [manage.autodesk.com](https://manage.autodesk.com), make a
-**Custom Install** of Inventor and download its **Create Installer**:
+Signed in at [manage.autodesk.com](https://manage.autodesk.com):
 
-1. **Products and Services** → **Custom Install** → create a new one.
-2. Choose **Inventor Professional**, version **2027** (or 2026), operating
-   system **Windows 64-bit** and your **language**. The installer installs in
-   the language of the download (English and Spanish tested).
-3. Include the newest **update** (e.g. 2027.2): it comes with the download
-   and is installed right after Inventor.
-4. Create the installer and download it. You get **one small file**, e.g.
-   `Create_Installer_INVPROSA_2027_2_English_WIN64.exe` - keep its name and
-   leave it in your Downloads folder (or any folder).
+1. **Products and Services** → the **Inventor Professional** tile.
+2. Choose the version **2027** (or 2026), **Win 64** and your **language**.
+   The installer installs in the language of the download (English and
+   Spanish tested).
+3. Click the **arrow** next to **Install** and pick **Download** (not
+   "Install", not "Custom Install").
+4. You get **one small file**, e.g.
+   `Create_Installer_INVPROSA_2027_2_English_WIN64.exe` (`_2` = the 2027.2
+   update comes with it) - keep its name and leave it in your Downloads
+   folder (or any folder).
 
 That file is Autodesk's own download tool. The installer runs it under Wine
 in a prefix of its own: it downloads Inventor and builds the install image
@@ -185,14 +185,16 @@ goes on from what was already downloaded.
   put it on another disk: `--media-dir /path/with/room` (in the graphical
   installer: Options → Where things go → Change…). Afterwards only the image
   stays there (about 10 GB, needed for repairs; you can delete it).
-- **Vault, Nastran and other Inventor add-ons** of the same release can be
-  part of the same Custom Install. For now the installer installs Inventor
-  and keeps the other images it built (in `other-images/` next to the
-  image); installing them follows. AutoCAD and Revit get their own Custom
-  Install and their own prefix ([Plans](#plans)).
-- **Later updates** (e.g. 2027.3): a new Create Installer with that update,
-  or Autodesk's update download `Inventor_2027.3_Update.exe` given to the
-  installer next to the Create Installer.
+- **Vault, Nastran, Tolerance Analysis** and other Inventor add-ons have
+  their own tile and their own Create Installer
+  (`Create_Installer_PLC0000006_..._WIN64.exe` for Vault,
+  `..._NINCAD_...` for Nastran, `..._INVTOL_...` for Tolerance Analysis).
+  For now the installer installs Inventor; installing the add-ons into
+  Inventor's prefix from their downloads follows. AutoCAD (`..._ACD_...`)
+  and Revit (`..._RVT_...`) get their own prefix later ([Plans](#plans)).
+- **Later updates** (e.g. 2027.3): download Inventor again (the new file
+  carries the update), or Autodesk's update download
+  `Inventor_2027.3_Update.exe`, given to the installer next to it.
 - The installer reads the release from the file name: 2026 goes to
   `~/.wine-inventor2026`, 2027 to `~/.wine-inventor2027`; both can be
   installed side by side.

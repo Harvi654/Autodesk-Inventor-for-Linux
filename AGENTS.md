@@ -40,8 +40,9 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
   product's prefix, through the same installer path. AutoCAD, Revit and
   other separate programs always get their own prefix.
 - **Create Installer is the way to install** (maintainer, 2026-12-04):
-  README and GUI describe only Autodesk's Custom Install / Create
-  Installer download (`Create_Installer_*.exe`), for Inventor, its add-ons
+  README and GUI describe only Autodesk's Download (Products and
+  Services → the product → arrow next to Install → Download), which gives
+  a Create Installer (`Create_Installer_*.exe`), for Inventor, its add-ons
   and later AutoCAD, Revit and others. The older inputs (Browser download,
   an unpacked image) keep working but are not shown first. Updates come
   either with a new Create Installer (a folder in the image whose name
