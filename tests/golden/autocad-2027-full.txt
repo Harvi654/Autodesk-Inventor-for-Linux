@@ -1,0 +1,36 @@
+package	AutoCAD 2027	26.0.60.0	
+package	AutoCAD Shared 2027	26.0.60.0	
+package	Microsoft Visual C++ 2015-2022 Redistributable (x86)	14.50.35719.0	
+package	Microsoft Visual C++ 2015-2022 Redistributable (x64)	14.50.35719.0	
+package	.NET Windows Desktop Runtime 10.0.0 (x64)	10.0.9.50000	
+package	.NET Framework Runtime 4.8	4.8.3928.0	
+package	Microsoft ASP.NET Core Runtime 10.0.0 (x64)	10.0.9.36120	
+package	Microsoft Edge WebView2 Runtime Installer	1.3.211.7	
+package	adp-desktop-sdk	7.0.16.0	
+package	aasdk	1.0.24.1	
+package	DeveloperToolset	3.1.0.3	
+package	Autodesk Licensing Service - 16.0.3.14414 - Win - Update	17.1.0.16893	
+package	DeveloperToolset	2.1.3.4	
+package	Autodesk Identity Manager Component	1.19.2.0	
+package	Windows Performance Toolkit	10.1.19041.1	C:\Program Files\Autodesk
+package	ADP IPM Client	2.4.6.0	
+package	Autodesk Material Library Base Resolution Image Library 5	5.0.0.4	
+package	Autodesk Material Library 5	5.0.0.4	
+package	ACAD Private	26.0.60.0	C:\Program Files\Autodesk\AutoCAD 2027\
+package	Autodesk AutoCAD 2027 - English	26.0.60.0	
+package	Autodesk AutoCAD Shared 2027 - English	26.0.60.0	
+package	AutoCAD 2027 - English	26.0.60.0	C:\Program Files\Autodesk\AutoCAD 2027\
+package	ACA & MEP 2027 Object Enabler	8.9.46.0	
+package	AutoCAD Activity Insights	26.0.60.0	
+package	Geospatial Coordinate Systems	15.2.48.0	
+package	AutoCAD BlockIndexer 2027	26.0.60.0	
+package	Autodesk Shared Components	2.3.0.7	
+package	Autodesk App Manager	3.7.0.0	C:\Program Files\Autodesk
+package	Autodesk Featured Apps	3.7.0.0	C:\Program Files\Autodesk
+package	AutoCAD Open in Desktop	1.0.30.0	C:\Program Files\Autodesk
+package	Autodesk Interoperability Engine Manager	1.4.0.10	C:\Program Files\Autodesk
+package	Autodesk AutoCAD MCP Server	26.0.386.3291	C:\Program Files\Autodesk
+skip	CER	Customer Error Reporting (crash upload) - install it with --with CER
+skip	Autodesk Genuine Service	optional in acad.en-US
+skip	Autodesk Installer	Autodesk installer (ODIS) itself - install it with --with Autodesk Installer
+skip	Autodesk Access	Autodesk Access (updater app) - install it with --with Autodesk Access
