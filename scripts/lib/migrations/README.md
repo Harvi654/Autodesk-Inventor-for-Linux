@@ -35,7 +35,8 @@ a prefix of a product it names; the prefix's product is its record
 left out and not recorded: naming one more product later reaches that
 product's prefixes on their next run. A new step gets its line in the same
 commit; `tests/test_migrations.py` checks that every step is listed once
-and every product has a profile. Every step up to 0014 is Inventor's.
+and every product has a profile. Steps up to 0014 are Inventor's, except
+0002 and 0011 (every product); 0015 is the other products' base setup.
 
 ## A step
 
@@ -85,6 +86,7 @@ backups are in `<prefix>/.inventor-on-linux/backup/<step>/`.
 | 0012-tutorial-off-without-dotnet48 | without .NET Framework 4.8 (Wine Mono: every prefix from before 2026-11-11): `Autodesk.InteractiveTutorial.Inventor.addin` from `Bin\Addins` back to `Addins.disabled` - 0010 had turned it on in every prefix, and on Wine Mono it crashed Inventor right after the splash at every start (found by @Lukas10999); its two libraries stay in `Bin`; with .NET 4.8 nothing changes; both ends in the backup | 2026-11-18 |
 | 0013-assistant-off-programdata | Inventor 2027.2 and later: the Autodesk Assistant add-in's `.addin` in `ProgramData\Autodesk\Inventor <year>\Addins\Assistant\<version>\` moves to `Addins.disabled\programdata\` (same path), as the Bin copy was before (#36); the DLLs stay |
 | 0014-vault-dpi-aware | `dpiAwareness=1` for `Connectivity.Vault.exe` (Image File Execution Options, HKLM): Vault Explorer scales itself above 96 DPI instead of Wine scaling its surface, which misplaced the CefSharp start page; set in every prefix, it only acts when Vault runs | 2026-11-17 |
+| 0015-base-setup-common | the base setup of every product other than Inventor (AutoCAD, Revit): `Current` links, Windows 10 and X11, Direct3D by the product's profile, the `adskidmgr://` handler, the licensing service on demand start, the SSO plugin, WebView2, fonts, isolation - the common part of Inventor's 0001, which Inventor's prefixes have and so do not get this; finish-install.sh runs it again on every call, as 0001 for Inventor | 2026-12-05 |
 
 ## Tested
 

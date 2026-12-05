@@ -10,12 +10,14 @@
 # as they were written (never edited, SHA256SUMS). tests/test_migrations.py
 # checks that every step is listed once and every name has a profile.
 #
-# Every step up to 0014 was written and tested for Inventor. Candidates for
-# "all" once AutoCAD's prefix is tested with them: 0002 (the Wine runtime),
-# 0006 (tar.exe), 0007/0008 (%PUBLIC% in Autodesk's registry strings), 0011
-# (Wine's menu builder off).
+# Every step up to 0014 was written and tested for Inventor. 0002 (the Wine
+# runtime) and 0011 (Wine's menu builder off) do nothing Inventor-specific and
+# are for every product since 2026-12-05; candidates for "all" once
+# AutoCAD's prefix is tested with them: 0006 (tar.exe), 0007/0008 (%PUBLIC%
+# in Autodesk's registry strings). 0015 is the base setup of the other
+# products: Inventor's prefixes have it from 0001.
 0001-base-setup                    inventor
-0002-winum-runtime                 inventor
+0002-winum-runtime                 all
 0003-x11-driver-inventor           inventor
 0004-enable-hydra                  inventor
 0005-inventor-registration         inventor
@@ -24,7 +26,8 @@
 0008-public-documents-paths-wow64  inventor
 0009-vkd3d-proton-winum            inventor
 0010-default-addins-on             inventor
-0011-winemenubuilder-off           inventor
+0011-winemenubuilder-off           all
 0012-tutorial-off-without-dotnet48 inventor
 0013-assistant-off-programdata     inventor
 0014-vault-dpi-aware               inventor
+0015-base-setup-common             autocad revit

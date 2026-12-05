@@ -5,6 +5,7 @@ real files), `wineboot -u` copies the fake runtime's ntdll.dll into the
 prefix. No real Wine is started."""
 from pathlib import Path
 import hashlib
+import re
 import os
 import subprocess
 import tempfile
@@ -1132,9 +1133,9 @@ class Migrations(unittest.TestCase):
         self.assertTrue((p / "autocad-done").exists())
         self.assertFalse((p / "inventor-done").exists())
 
-    def test_real_steps_are_inventors_until_tested_elsewhere(self):
-        # every step up to 0014 was written for Inventor; an AutoCAD prefix
-        # gets none of them until the list says so
+    def test_autocad_prefix_gets_the_common_steps_only(self):
+        # an AutoCAD prefix: its base setup 0015 and the steps for every
+        # product (0002, 0011), none of Inventor's
         p = self.home / ".wine-autocad2027"
         exe = p / "drive_c" / "Program Files" / "Autodesk" / "AutoCAD 2027" / "acad.exe"
         exe.parent.mkdir(parents=True)
@@ -1142,9 +1143,20 @@ class Migrations(unittest.TestCase):
         for r in ("system.reg", "user.reg", "userdef.reg"):
             (p / r).write_text("WINE REGISTRY Version 2\n")
         self.logs.mkdir(exist_ok=True)
-        out = self.runner(p, "--dry-run")
+        out = self.runner(p, "--dry-run", INV_PRODUCT="autocad")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        self.assertIn("nothing to do", out.stdout + out.stderr)
+        would = re.findall(r"would run (\d{4}-[a-z0-9-]+)", out.stdout + out.stderr)
+        self.assertEqual(would, ["0002-winum-runtime", "0011-winemenubuilder-off", "0015-base-setup-common"])
+        self.assertNotIn("would record the prefix", out.stdout + out.stderr)   # no adoption of 0001
+
+    def test_inventor_prefix_steps_are_unchanged(self):
+        # every step up to 0014 as before the product list (0001 adopted,
+        # 0004 optional); never 0015
+        p = self.prefix(runtime="winum")
+        self.logs.mkdir(exist_ok=True)
+        out = self.runner(p, "--dry-run")
+        would = re.findall(r"would run (\d{4}-[a-z0-9-]+)", out.stdout + out.stderr)
+        self.assertEqual([w[:4] for w in would], ["%04d" % i for i in range(2, 15) if i != 4], out.stdout + out.stderr)
 
 
 class MigrationFilesAreNeverEdited(unittest.TestCase):

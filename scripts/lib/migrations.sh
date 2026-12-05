@@ -98,7 +98,8 @@ mig_done() { [ -n "$(mig_state_get "done.$1")" ]; }
 
 # A prefix installed before migrations existed has no state: finish-install.sh
 # ran its whole setup, which is step 0001. Record that, nothing else.
-mig_would_adopt() { [ ! -f "$(mig_state_file)" ] && [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ]; }
+# Inventor's only: other products' prefixes were never set up without migrations.
+mig_would_adopt() { [ "${INV_PRODUCT:-inventor}" = inventor ] && [ ! -f "$(mig_state_file)" ] && [ -n "$(inventor_year_in_prefix "$WINEPREFIX")" ]; }
 mig_adopt() {
     mig_would_adopt || return 0
     # Record adoption before run_migrations initializes the schema. A schema-only
@@ -337,7 +338,11 @@ _run_migrations() {
     else
         while IFS= read -r f; do
             id="$(mig_id "$f")"
-            if [ "$with_base" = 1 ] && [ "$id" = 0001-base-setup ] && mig_for_prefix "$id"; then todo+=("$f"); continue; fi
+            # --with-base: the product's base setup again (Inventor 0001,
+            # the other products 0015-base-setup-common), done or not
+            if [ "$with_base" = 1 ] && [[ "$id" == [0-9][0-9][0-9][0-9]-base-setup* ]] && mig_for_prefix "$id"; then
+                todo+=("$f"); continue
+            fi
             if mig_done "$id" || mig_is_optional "$f" || ! mig_for_prefix "$id"; then continue; fi
             if [ "$adopt" = 1 ] && [ "$dry" = 1 ] && [ "$id" = 0001-base-setup ]; then continue; fi
             if mig_deferred_recently "$id"; then

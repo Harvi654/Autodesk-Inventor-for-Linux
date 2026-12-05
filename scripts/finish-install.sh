@@ -1,5 +1,6 @@
 #!/bin/bash
-# Make a prefix that install-from-image.py filled ready to run Inventor:
+# Make a prefix that install-from-image.py filled ready to run its product
+# (INV_PRODUCT, Inventor by default):
 # the same Wine-specific setup rebuild-prefix.sh does, without copying
 # anything from a Windows installation (Autodesk's installers already put
 # the files and registry entries in place).
@@ -24,15 +25,19 @@ while [ $# -gt 0 ]; do
     shift
 done
 : > "$LOGDIR/setup-wine.log"
-_STEPS=13
+P_NAME="${INV_PRODUCT_NAME#Autodesk }"
+# the check below plus the base setup's steps: Inventor's 0001 has 12, the
+# other products' 0015-base-setup-common 9
+if [ "$INV_PRODUCT" = inventor ]; then _STEPS=13; else _STEPS=10; fi
 
 step "Checking the installation in $WINEPREFIX..."
-if [ ! -f "$P_INV/Bin/Inventor.exe" ]; then
+MAIN_EXE="$P_C/${INV_PRODUCT_EXE//\{year\}/$INV_YEAR}"
+if [ ! -f "$MAIN_EXE" ]; then
     _other="$(inventor_year_in_prefix "$WINEPREFIX")"
-    [ -z "$_other" ] || die "$WINEPREFIX holds Inventor $_other, not Inventor $INV_YEAR - run again with INV_YEAR=$_other"
-    die "no Inventor in $P_INV - run install-from-image.py first"
+    [ -z "$_other" ] || die "$WINEPREFIX holds $P_NAME $_other, not $P_NAME $INV_YEAR - run again with INV_YEAR=$_other"
+    die "no $P_NAME in $WINEPREFIX ($MAIN_EXE missing) - run install-from-image.py first"
 fi
-[ "$(readlink -f "$WINEPREFIX")" != "$(readlink -f "$HOME/.wine-inventor$INV_YEAR")" ] \
+[ "$(readlink -f "$WINEPREFIX")" != "$(readlink -f "$HOME/.$INV_PREFIX_STEM$INV_YEAR")" ] \
     || [ "${INV_FINISH_MAIN:-0}" = 1 ] \
     || die "this is your working prefix - set INV_FINISH_MAIN=1 if you really mean it"
 wine_stop
@@ -47,4 +52,5 @@ wine --version > "$WINEPREFIX/.inventor-wine-version"
 echo
 ok "Prefix ready: $WINEPREFIX ($(du -sh "$WINEPREFIX" | cut -f1))"
 info "Start it with (two lines): export INV_PREFIX=$WINEPREFIX"
-info "    bash scripts/launch-inventor.sh"
+if [ "$INV_PRODUCT" = inventor ]; then info "    bash scripts/launch-inventor.sh"
+else info "    bash scripts/launch.sh --product $INV_PRODUCT --year $INV_YEAR"; fi
