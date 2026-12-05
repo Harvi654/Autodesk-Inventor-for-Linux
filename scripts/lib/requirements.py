@@ -15,6 +15,7 @@ Only a warning, never a stop. Not used by what the Nix build runs
 
     requirements.py disk --prefix P [--cache C] [--wine-dir W] [--downloads D]
                          [--no-content] [--no-media] [--no-wine] [--repair]
+                         [--create-installer]
         one line per filesystem: ok|short<TAB>text; exit code 1 if short
     requirements.py mem
         ok|warn|low<TAB>text
@@ -44,8 +45,8 @@ def load(path=ENV_FILE):
 def default_paths(prefix):
     """Where an installation puts things, as common.sh and install.sh do."""
     home = os.path.expanduser("~")
-    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"),
-                         "inventor-on-linux", "media")
+    cache = os.environ.get("INV_MEDIA_DIR") or os.path.join(
+        os.environ.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"), "inventor-on-linux", "media")
     wine = os.environ.get("INV_WINE_HOME") or os.path.join(
         os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share"), "inventor-on-linux")
     downloads = os.environ.get("DOWNLOAD_DIR") or os.path.join(os.path.dirname(os.path.dirname(HERE)), "downloads")
@@ -95,24 +96,26 @@ def mount_point(path, stat=os.stat):
 LABELS = {"prefix": "prefix", "cache": "unpacked downloads", "wine": "Wine", "downloads": "small downloads"}
 
 
-def needs(req, content=True, media=True, wine=True, repair=False):
-    """GB per kind of place, before the margin."""
+def needs(req, content=True, media=True, wine=True, repair=False, create_installer=False):
+    """GB per kind of place, before the margin. A Create Installer holds its
+    download cache and the image it builds at the same time: twice the
+    unpacked image (measured 2026-12-04: 9.7 + 9.8 GB for Inventor 2027)."""
     if repair:
         return {"prefix": req["REQ_REPAIR_GB"]}
     n = {"prefix": req["REQ_PREFIX_GB"] if content else req["REQ_PREFIX_NO_CONTENT_GB"],
          "downloads": req["REQ_DOWNLOADS_GB"]}
     if media:
-        n["cache"] = req["REQ_MEDIA_GB"]
+        n["cache"] = req["REQ_MEDIA_GB"] * (2 if create_installer else 1)
     if wine:
         n["wine"] = req["REQ_WINE_GB"]
     return n
 
 
 def disk_plan(paths, req, content=True, media=True, wine=True, repair=False,
-              stat=os.stat, statvfs=os.statvfs):
+              stat=os.stat, statvfs=os.statvfs, create_installer=False):
     """[{mount, kinds, needed, free, ok}] - one per filesystem, in GB."""
     fs = {}
-    for kind, gb in needs(req, content, media, wine, repair).items():
+    for kind, gb in needs(req, content, media, wine, repair, create_installer).items():
         p = existing(paths[kind])
         dev = stat(p).st_dev
         e = fs.setdefault(dev, {"path": p, "kinds": [], "raw": 0.0})
@@ -178,6 +181,8 @@ def main(argv=None):
     d.add_argument("--no-media", action="store_true")
     d.add_argument("--no-wine", action="store_true")
     d.add_argument("--repair", action="store_true")
+    d.add_argument("--create-installer", action="store_true",
+                   help="the media folder holds a Create Installer's download cache and image")
     sub.add_parser("mem")
     a = ap.parse_args(argv)
     req = load()
@@ -190,7 +195,7 @@ def main(argv=None):
         if v:
             paths[k] = v
     plan = disk_plan(paths, req, content=not a.no_content, media=not a.no_media, wine=not a.no_wine,
-                     repair=a.repair)
+                     repair=a.repair, create_installer=a.create_installer)
     for e in plan:
         print("%s\t%s" % ("ok" if e["ok"] else "short", describe(e)))
     return 0 if all(e["ok"] for e in plan) else 1

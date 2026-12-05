@@ -33,10 +33,20 @@ For Nix/NixOS work, also read [nix/AGENTS.md](nix/AGENTS.md).
 ## Rules
 - **One Autodesk release per Wine prefix**, never a second program or release
   into an existing prefix. Default prefix `~/.wine-inventor<year>`.
-  Exception (maintainer, 2026-11-23): a **companion product** of the same
-  year that works together with the product inside it - the Vault client
-  with its Inventor add-in - goes into that product's prefix, through the
-  same installer path. Nothing else does.
+  Exception (maintainer, 2026-11-23, widened 2026-12-04): a **companion
+  product** of the same year that works together with the product inside
+  it - the Vault client with its Inventor add-in, Inventor Nastran,
+  Inventor Tolerance Analysis and other Inventor add-ons - goes into that
+  product's prefix, through the same installer path. AutoCAD, Revit and
+  other separate programs always get their own prefix.
+- **Create Installer is the way to install** (maintainer, 2026-12-04):
+  README and GUI describe only Autodesk's Custom Install / Create
+  Installer download (`Create_Installer_*.exe`), for Inventor, its add-ons
+  and later AutoCAD, Revit and others. The older inputs (Browser download,
+  an unpacked image) keep working but are not shown first. Updates come
+  either with a new Create Installer (a folder in the image whose name
+  changes, e.g. `WF5/`, `GWB/`) or as Autodesk's separate
+  `*_Update.exe`.
 - **Supported releases** (maintainer, 2026-11-16): the newest Inventor
   release (now 2027) is fully supported - Windows comparisons, update tests
   and new work target it; the previous one (now 2026) is maintained - it

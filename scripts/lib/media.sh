@@ -25,10 +25,14 @@ find_image() {
 }
 
 # Updates an install image carries: Autodesk's Create Installer puts the
-# updates chosen for a deployment into WF5/ (Inventor_2027.2_Update.exe), and
-# its Setup.exe runs them after the product. Oldest first.
-image_updates() {   # IMAGE -> paths
-    find "$1/WF5" -maxdepth 1 -type f -iname 'Inventor_*_Update.exe' 2>/dev/null | sort -V
+# updates chosen for a deployment into a folder at the image's top
+# (Inventor_2027.2_Update.exe) and its Setup.exe runs them after the product.
+# The folder's name changes from build to build: WF5/ in two images of
+# 2026-12-03/04, GWB/ in a third from the same download (2026-12-05), 1A2/
+# in a Revit image - so any top-level folder counts. Oldest first.
+image_updates() {   # IMAGE -> paths (none when the image carries no update)
+    find "$1" -mindepth 2 -maxdepth 2 -type f -iname 'Inventor_*_Update.exe' 2>/dev/null | sort -V
+    return 0
 }
 
 # The updates of IMAGE still to install, unpacked: one also given on the
