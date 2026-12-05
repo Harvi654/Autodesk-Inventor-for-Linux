@@ -38,7 +38,20 @@ case "$INV_APP" in
         # from its own folder.
         APP_DIR="$(ls -d "$P_C/Program Files/Autodesk/Vault Client "*/Explorer 2>/dev/null | tail -1)"
         APP_EXE=Connectivity.Vault.exe
-        [ -f "$APP_DIR/$APP_EXE" ] || { err "Vault client not installed - give its Create Installer (Create_Installer_PLC0000006_...) to scripts/install.sh"; exit 1; }
+        # Neither release nor prefix given (a terminal, not the menu entry):
+        # the release would be 2026 when its prefix holds Inventor, though the
+        # Vault client is in another one (maintainer, 2026-12-05) - take the
+        # newest installed release whose prefix has it.
+        if [ ! -f "$APP_DIR/$APP_EXE" ] && [ "$INV_YEAR_GIVEN" -eq 0 ] && [ "$INV_PREFIX_SOURCE" != environment ] &&
+           [ -z "${_INV_VAULT_FOUND:-}" ]; then
+            while IFS=$'\t' read -r _y _p; do
+                if ls "$_p/drive_c/Program Files/Autodesk/Vault Client "*/Explorer/"$APP_EXE" >/dev/null 2>&1; then
+                    info "Vault client found with Inventor $_y in $_p"
+                    exec env INV_YEAR="$_y" INV_PREFIX="$_p" _INV_VAULT_FOUND=1 bash "$0" "$@"
+                fi
+            done < <(inventor_installs | sort -rn -k1,1)
+        fi
+        [ -f "$APP_DIR/$APP_EXE" ] || { err "Vault client not installed in $INV_PREFIX - give its Create Installer (Create_Installer_PLC0000006_...) to scripts/install.sh, or export INV_YEAR=<year> for another release's prefix"; exit 1; }
         # Vault is DPI unaware; above 96 DPI its CefSharp start page lands in
         # the wrong place. Migration 0014 sets dpiAwareness=1 for it, so it
         # scales itself. Started next to a running Inventor below, the
