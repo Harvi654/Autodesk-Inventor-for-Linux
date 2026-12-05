@@ -97,6 +97,12 @@ if [ "$INV_YEAR_GIVEN" -eq 0 ] && [ -z "${_INV_YEAR_DETECTED:-}" ] && [ ${#ARGS[
                 done | { grep -oiE '^(Inventor(_Professional)?|Create_Installer_INV[A-Z]*)_20[0-9]{2}' || true; } | grep -oE '20[0-9]{2}' || true
                 for a in "${ARGS[@]}"; do
                     if [ -d "$a" ]; then release_of "$a"; fi
+                    # a Create Installer of Inventor or one of its add-ons
+                    # (Vault's name holds no "INV")
+                    if [ -f "$a" ] && ci="$(python3 -I "$COMMON_DIR/create_installer.py" classify "$a" 2>/dev/null)"; then
+                        IFS=$'\t' read -r _role ci_product _app ci_release _name <<< "$ci"
+                        [ "$ci_product" = inventor ] && echo "$ci_release"
+                    fi
                 done
               } | sed '/^$/d' | sort -u)"
     case "$(printf '%s\n' "$years" | sed '/^$/d' | wc -l)" in
@@ -252,7 +258,7 @@ else
 fi
 
 step "Looking at the downloads..."
-PRODUCT="" UPDATES=() EXES=() CREATE_INSTALLERS=()
+PRODUCT="" UPDATES=() EXES=() CREATE_INSTALLERS=() ADDONS=()
 is_create_installer() { python3 -I "$COMMON_DIR/create_installer.py" is "$1"; }
 add_image() {
     local image="$1"
@@ -288,11 +294,24 @@ done
 # downloads and builds it, under Wine in a prefix of its own
 # (scripts/lib/create_installer.py); a run that was stopped goes on from
 # what it downloaded.
+# Which product a Create Installer is for comes from the code in its name and
+# the product profiles (scripts/profiles/): Inventor itself, or an add-on
+# that goes into Inventor's prefix of the same release (Vault, ...).
 for f in "${CREATE_INSTALLERS[@]}"; do
-    info "Create Installer: $(basename "$f")"
-    img="$(python3 -I "$COMMON_DIR/create_installer.py" make "$f" "$CACHE/$(download_group "$f")")" ||
+    ci="$(python3 -I "$COMMON_DIR/create_installer.py" classify "$f")" ||
+        die "$(basename "$f") is a Create Installer this installer does not know (the code after Create_Installer_) - only Inventor and its add-ons are installed here"
+    IFS=$'\t' read -r ci_role ci_product ci_app ci_release ci_name <<< "$ci"
+    [ "$ci_product" = inventor ] ||
+        die "$(basename "$f") is $ci_name's Create Installer - it gets its own prefix, not through this installer (yet)"
+    if [ "$ci_role" = add_on ]; then ci_what="add-on of Inventor $ci_release"; else ci_what="Inventor $ci_release"; fi
+    info "Create Installer: $(basename "$f") ($ci_name, $ci_what)"
+    img="$(python3 -I "$COMMON_DIR/create_installer.py" make "$f" "$CACHE/$(download_group "$f")" "$ci_app")" ||
         die "no install image from $(basename "$f") - see above; run the same command again to go on"
-    add_image "$img"
+    if [ "$ci_role" = add_on ]; then
+        ADDONS+=("$img"$'\t'"$ci_app"$'\t'"$ci_name")
+    else
+        add_image "$img"
+    fi
 done
 # group multi-part downloads (..._001_002, ..._002_002) and unpack each group
 declare -A DLGROUPS=()
@@ -321,10 +340,14 @@ if [ -z "$PRODUCT" ] && [ ${#EXES[@]} -eq 0 ] && [ ${#UPDATES[@]} -eq 0 ] && [ !
     die "no Autodesk download found in: ${ARGS[*]} (expected the ..._db_..._002.7z / .exe files - see README, step 1)"
 fi
 if [ -z "$PRODUCT" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
+    if [ ${#ADDONS[@]} -gt 0 ]; then
+        die "add-ons go into Inventor $INV_YEAR's prefix, and there is no Inventor in $PREFIX yet - install Inventor first (its Create Installer, alone or together with the add-on)"
+    fi
     die "none of the downloads is the Inventor installer itself (only updates?)"
 fi
 [ -n "$PRODUCT" ] && ok "Inventor: $PRODUCT"
 for u in "${UPDATES[@]}"; do ok "update:   $u"; done
+for a in "${ADDONS[@]}"; do ok "add-on:   ${a##*$'\t'} (${a%%$'\t'*})"; done
 # The image's own release must be the one this run installs (one release per
 # prefix). Found only now, e.g. for renamed downloads: start again for it while
 # nothing is installed yet; otherwise stop before anything goes into the prefix.
@@ -349,10 +372,17 @@ else
     info "already installed"
 fi
 
-step "Updates..."
-if [ ${#UPDATES[@]} -eq 0 ]; then info "none given"; fi
+step "Updates and add-ons..."
+if [ ${#UPDATES[@]} -eq 0 ] && [ ${#ADDONS[@]} -eq 0 ]; then info "none given"; fi
 for u in "${UPDATES[@]}"; do
     python3 "$SCRIPTS_DIR/install-from-image.py" "$u" --prefix "$PREFIX" ${INV_LANG:+--lang "$INV_LANG"}
+done
+# add-ons of the same release into Inventor's prefix (AGENTS.md, companion
+# products), each from its own image, only its own application
+for a in "${ADDONS[@]}"; do
+    IFS=$'\t' read -r a_img a_app a_name <<< "$a"
+    info "$a_name"
+    python3 "$SCRIPTS_DIR/install-from-image.py" "$a_img" --prefix "$PREFIX" --app "$a_app" ${INV_LANG:+--lang "$INV_LANG"}
 done
 
 step "Setting up the prefix (DXVK, WebView2, fonts, isolation)..."

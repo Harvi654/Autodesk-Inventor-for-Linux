@@ -55,7 +55,7 @@ PHASES = [
     ("Wine with this project's fixes", 5),
     ("Unpacking the downloads", 14),
     ("Installing Inventor", 40),
-    ("Updates", 14),
+    ("Updates and add-ons", 14),
     ("Setting up Wine for Inventor", 12),
     ("App launcher and browser sign-in", 4),
 ]
@@ -91,6 +91,7 @@ def project_settings():
 
 sys.path.insert(0, os.path.join(SCRIPTS, "lib"))
 import odis  # noqa: E402
+import create_installer  # noqa: E402
 import requirements  # noqa: E402  (disk space and memory: scripts/lib/requirements.env)
 
 _RELEASES = {}
@@ -205,7 +206,6 @@ def media_dir():
 
 MEDIA = [os.environ.get("INV_MEDIA_DIR") or os.path.join(
     os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "inventor-on-linux", "media")]
-CREATE_INSTALLER = re.compile(r"^Create_Installer_INV[A-Z]*_20\d\d.*\.exe$", re.I)
 
 
 def find_downloads():
@@ -228,8 +228,13 @@ def find_downloads():
                 low = os.path.basename(p).lower()
                 if not os.path.isfile(p):
                     continue
-                if CREATE_INSTALLER.match(os.path.basename(p)):
-                    kind = "Create Installer"
+                if create_installer.NAME.match(os.path.basename(p)):
+                    # Inventor's own, or an add-on into its prefix (Vault's
+                    # name holds no "INV"); other products are not ours
+                    c = create_installer.classify(p)
+                    if not c or c["product"] != "inventor":
+                        continue
+                    kind = "Create Installer" if c["role"] == "product" else "add-on: " + c["name"]
                 elif "inventor" not in low or not low.endswith((".exe", ".7z")) or "webinstall" in low:
                     continue   # not Inventor's, or the Windows-only web installer
                 else:
@@ -851,7 +856,8 @@ class Installer(Gtk.ApplicationWindow):
     def default_selection(self, rows, year):
         """Paths selected for release <year>: one copy of each file; a download unpacked
         earlier only when there is no fresh one of that release."""
-        mine = [(p, k) for p, k in rows if release_of(p) in (year, None)]
+        # add-ons are ticked by hand: Inventor first, an add-on when wanted
+        mine = [(p, k) for p, k in rows if release_of(p) in (year, None) and not k.startswith("add-on")]
         # a Create Installer of the release is the one to use: the browser
         # download and its unpacked copy would be a second image of it
         if any(k == "Create Installer" for _, k in mine):

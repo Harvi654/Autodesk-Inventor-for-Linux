@@ -7,7 +7,19 @@
     "vkd3d_proton": true,
     "d3dcompiler_47": "native"
   },
+  "create_installer": {
+    "product": {
+      "INVPROSA": "inventor"
+    },
+    "add_ons": {
+      "PLC0000006": {
+        "app": "vbc",
+        "name": "Autodesk Vault Basic client"
+      }
+    }
+  },
   "notes": {
-    "graphics": "Inventor 2027 draws with DirectX 12 (vkd3d-proton) or 11 (DXVK); its Bin brings d3dcompiler_47.dll, so native only."
+    "graphics": "Inventor 2027 draws with DirectX 12 (vkd3d-proton) or 11 (DXVK); its Bin brings d3dcompiler_47.dll, so native only.",
+    "create_installer": "Codes from the maintainer's downloads, 2026-12-05. Vault's image (manifest/app.vbc.xml) measured the same day; Nastran (NINCAD) and Tolerance Analysis (INVTOL) follow when their images are measured - Inventor's own image already holds Nastran."
   }
 }

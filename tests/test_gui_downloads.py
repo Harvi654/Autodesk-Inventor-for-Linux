@@ -72,12 +72,16 @@ class Downloads(unittest.TestCase):
         db.write_text("x")
         acad = self.dl / "Create_Installer_ACD_2027_English_WIN64.exe"
         acad.write_text("x")
+        vault = self.dl / "Create_Installer_PLC0000006_2027_1_English_WIN64.exe"
+        vault.write_text("x")
         found = dict(self.gui.find_downloads())
         self.assertEqual(found[str(ci)], "Create Installer")
+        self.assertEqual(found[str(vault)], "add-on: Autodesk Vault Basic client")
         self.assertEqual(found[str(db)], "product")
         self.assertNotIn(str(acad), found, "AutoCAD's Create Installer is not Inventor's")
         chosen = self.gui.Installer.default_selection(None, list(found.items()), "2027")
-        self.assertEqual(chosen, {str(ci)}, "the browser download would be a second image of 2027")
+        self.assertEqual(chosen, {str(ci)}, "the browser download would be a second image of 2027; "
+                                            "an add-on is ticked by hand")
 
     def test_image_built_earlier_is_offered(self):
         media = self.home / "media"

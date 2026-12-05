@@ -52,6 +52,13 @@ case "$1" in
             echo '<Setup/>' > "$d/setup.xml"
             printf '%s' "$APP" > "$d/manifest/app.inventor.xml"
             [ "$mode" = nopkg ] || printf '%s' "$PKG" > "$d/x64/InvCore/pkg.invcore.xml"
+            if [ "$mode" = vault ]; then
+                rm -rf "$d"; d="$out/Vault Basic 2027 (Client) - (EN)"
+                mkdir -p "$d/manifest" "$d/x64/InvCore"
+                echo '<Setup/>' > "$d/setup.xml"
+                printf '%s' "$APP" > "$d/manifest/app.vbc.xml"
+                printf '%s' "$PKG" > "$d/x64/InvCore/pkg.invcore.xml"
+            fi
             if [ "$mode" = two ]; then
                 o="$WINEPREFIX/drive_c/users/Default/Downloads/Autodesk/Autodesk Inventor Nastran 2027 - (EN)"
                 mkdir -p "$o/manifest" "$o/x64/InvCore"
@@ -220,7 +227,7 @@ class CreateInstaller(unittest.TestCase):
         self.mode.write_text("nopkg")
         r = self.make()
         self.assertEqual(r.returncode, 1)
-        self.assertIn("no complete Inventor image appeared", r.stderr)
+        self.assertIn("no complete image with manifest/app.inventor.xml appeared", r.stderr)
         self.assertFalse((self.work / ".complete").exists())
 
     def test_one_run_at_a_time(self):
@@ -235,6 +242,35 @@ class CreateInstaller(unittest.TestCase):
         r = self.make()
         self.assertEqual(r.returncode, 1)
         self.assertIn("another run is making this image", r.stderr)
+
+
+class AddOns(unittest.TestCase):
+    """Vault's Create Installer (code PLC0000006, measured 2026-12-05): an
+    add-on into Inventor's prefix, its image manifest/app.vbc.xml."""
+    setUp = CreateInstaller.setUp
+    env = CreateInstaller.env
+    ci = CreateInstaller.ci
+    make = CreateInstaller.make
+
+    def test_classify_by_code_and_profile(self):
+        def classify(name):
+            r = self.ci("classify", name)
+            return r.returncode, r.stdout.strip().split("\t")
+        self.assertEqual(classify("Create_Installer_INVPROSA_2027_2_English_WIN64.exe"),
+                         (0, ["product", "inventor", "inventor", "2027", "Autodesk Inventor"]))
+        self.assertEqual(classify("Create_Installer_PLC0000006_2027_1_English_WIN64.exe"),
+                         (0, ["add_on", "inventor", "vbc", "2027", "Autodesk Vault Basic client"]))
+        self.assertEqual(classify("Create_Installer_ACD_2027_1_1_English_WIN64.exe")[0], 1)
+        self.assertEqual(classify("Inventor_2027.2_Update.exe")[0], 1)
+
+    def test_vault_image_is_taken_by_its_app(self):
+        self.exe = self.home / "Downloads" / "Create_Installer_PLC0000006_2027_1_English_WIN64.exe"
+        self.exe.write_text("ci")
+        self.work = self.root / "cache" / "vault"
+        self.mode.write_text("vault")
+        r = self.make()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.work / "image" / "manifest" / "app.vbc.xml").is_file())
 
 
 class ReleaseAndDisk(unittest.TestCase):
@@ -261,6 +297,10 @@ class InstallShWiring(unittest.TestCase):
         # the image's manifests, which would look like an image without files
         self.assertIn('if is_create_installer "$f"; then CREATE_INSTALLERS+=("$f"); else EXES+=("$f"); fi', text)
         self.assertIn("Create_Installer_INV[A-Z]*)_20[0-9]{2}", text)
+        # add-ons: their own app into Inventor's prefix, after the updates
+        self.assertIn('ADDONS+=("$img"', text)
+        self.assertIn('install-from-image.py" "$a_img" --prefix "$PREFIX" --app "$a_app"', text)
+        self.assertIn("there is no Inventor in $PREFIX yet - install Inventor first", text)
 
     def test_media_dir_option(self):
         # the home disk is often too small for twice the image's size

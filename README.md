@@ -189,9 +189,12 @@ goes on from what was already downloaded.
   their own tile and their own Create Installer
   (`Create_Installer_PLC0000006_..._WIN64.exe` for Vault,
   `..._NINCAD_...` for Nastran, `..._INVTOL_...` for Tolerance Analysis).
-  For now the installer installs Inventor; installing the add-ons into
-  Inventor's prefix from their downloads follows. AutoCAD (`..._ACD_...`)
-  and Revit (`..._RVT_...`) get their own prefix later ([Plans](#plans)).
+  **Vault** works this way already: give its Create Installer to the
+  installer (alone, once Inventor is installed, or together with
+  Inventor's) and it goes into Inventor's prefix of the same release.
+  Nastran and Tolerance Analysis follow; Inventor's own download already
+  holds Nastran. AutoCAD (`..._ACD_...`) and Revit (`..._RVT_...`) get
+  their own prefix later ([Plans](#plans)).
 - **Later updates** (e.g. 2027.3): download Inventor again (the new file
   carries the update), or Autodesk's update download
   `Inventor_2027.3_Update.exe`, given to the installer next to it.
