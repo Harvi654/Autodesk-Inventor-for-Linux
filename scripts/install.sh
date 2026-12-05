@@ -169,6 +169,14 @@ case "$INV_DISTRO" in
     *) die "unsupported distribution (supported: Arch, Debian/Ubuntu, Fedora)" ;;
 esac
 info "distribution: $INV_DISTRO ($(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-?}"))"
+# winum needs a newer C library than Debian 12 has (#93): stop here, before
+# the system packages, instead of failing later at Wine
+IFS=$'\t' read -r libc_level libc_text < <(inv_requirements glibc 2>/dev/null || true)
+case "${libc_level:-unknown}" in
+    ok) info "$libc_text" ;;
+    bad) die "$libc_text" ;;
+    *) warn "${libc_text:-C library: not checked}" ;;
+esac
 [ ${#ARGS[@]} -gt 0 ] || die "tell me where Autodesk's download is: bash scripts/install.sh ~/Downloads/Inventor_Professional_2026_..._001_002.exe"
 for a in "${ARGS[@]}"; do [ -e "$a" ] || die "not found: $a"; done
 if [ -d "$PREFIX/drive_c" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then

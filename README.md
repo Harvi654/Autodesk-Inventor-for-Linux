@@ -106,9 +106,12 @@ https://github.com/user-attachments/assets/d64e236a-c817-4076-bee3-72428a7bc288
 
 ## Requirements
 
-- **Arch Linux** (or a derivative with `pacman`), **Ubuntu 26.04 / Debian**
+- **Arch Linux** (or a derivative with `pacman`), **Ubuntu 26.04 / Debian 13**
   (`apt`) or **Fedora 44** (`dnf`) - Ubuntu tested in two clean VM
-  installations, Fedora in a first test; Wayland or X11
+  installations, Fedora in a first test; Wayland or X11. The Wine it uses
+  needs **glibc 2.38 or newer**: Debian 12 and the distributions built on
+  it (MX Linux 23, LMDE 6) and Ubuntu 22.04 are too old - the installer
+  stops at its first step there (#93); MX Linux 25 is Debian 13
 - tested desktops: **Hyprland**, **KDE Plasma** and **GNOME** (Wayland); others will likely work too
 - an Autodesk account with an Inventor 2027 (or 2026) license, and internet
   access: for signing in (Autodesk's licensing checks the account) and, while
