@@ -46,10 +46,7 @@ def _profiles():
     return {p: prof.load(p) for p in prof.products()}
 
 
-def _app_matches(pattern, app):
-    """install.app ("acad.{lang}") against an image's application name."""
-    rx = re.escape(pattern).replace(re.escape("{lang}"), r"[A-Za-z]{2,3}-[A-Za-z]{2,4}")
-    return re.fullmatch(rx, app, re.I) is not None
+_app_matches = prof.app_matches
 
 
 def image_product(root, profiles=None):

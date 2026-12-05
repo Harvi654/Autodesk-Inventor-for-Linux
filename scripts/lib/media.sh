@@ -29,9 +29,11 @@ find_image() {
 # (Inventor_2027.2_Update.exe) and its Setup.exe runs them after the product.
 # The folder's name changes from build to build: WF5/ in two images of
 # 2026-12-03/04, GWB/ in a third from the same download (2026-12-05), 1A2/
-# in a Revit image - so any top-level folder counts. Oldest first.
+# in a Revit image, Q1S/ in an AutoCAD one - so any top-level folder counts;
+# the file's pattern is the product's (INV_UPDATE_GLOB, common.sh: Inventor
+# 'Inventor_*_Update.exe', AutoCAD 'AutoCAD_*_Update.exe'). Oldest first.
 image_updates() {   # IMAGE -> paths (none when the image carries no update)
-    find "$1" -mindepth 2 -maxdepth 2 -type f -iname 'Inventor_*_Update.exe' 2>/dev/null | sort -V
+    find "$1" -mindepth 2 -maxdepth 2 -type f -iname "${INV_UPDATE_GLOB:-Inventor_*_Update.exe}" 2>/dev/null | sort -V
     return 0
 }
 

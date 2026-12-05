@@ -27,12 +27,37 @@ class Shipped(unittest.TestCase):
     def test_inventor_is_what_the_installer_assumed(self):
         inv = prof.load("inventor")
         self.assertEqual(inv["install"]["prefix"], "wine-inventor")
-        self.assertIn('"$HOME/.wine-inventor$INV_YEAR"', (ROOT / "scripts/install.sh").read_text())
         self.assertEqual(prof.image_app(inv), "inventor")
         self.assertEqual(prof.image_app(inv, "cs-CZ"), "inventor")
-        self.assertIn("-iname '%s'" % inv["install"]["update"], (LIB / "media.sh").read_text())
         self.assertEqual(prof.exe_path(inv, 2027), "Program Files/Autodesk/Inventor 2027/Bin/Inventor.exe")
-        self.assertIn('"$d/Bin/Inventor.exe"', (LIB / "common.sh").read_text())
+
+    def test_common_sh_writes_inventors_values_as_the_profile_has_them(self):
+        # common.sh writes Inventor's values itself (no profile lookup on
+        # Inventor's path); they must be the profile's
+        def values(product):
+            script = 'source scripts/lib/common.sh; for v in INV_PRODUCT_NAME INV_PREFIX_STEM INV_PRODUCT_EXE ' \
+                     'INV_UPDATE_GLOB INV_IMAGE_APP; do printf "%s=%s\\n" "$v" "${!v}"; done'
+            env = {k: v for k, v in os.environ.items() if not k.startswith("INV_")}
+            env.update(INV_PRODUCT=product, HOME=tempfile.mkdtemp())
+            out = subprocess.run(["bash", "-c", script], cwd=str(ROOT), env=env, capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            return dict(l.split("=", 1) for l in out.stdout.splitlines())
+        inv = prof.load("inventor")
+        self.assertEqual(values("inventor"), {
+            "INV_PRODUCT_NAME": inv["name"], "INV_PREFIX_STEM": inv["install"]["prefix"],
+            "INV_PRODUCT_EXE": inv["install"]["exe"], "INV_UPDATE_GLOB": inv["install"]["update"],
+            "INV_IMAGE_APP": inv["install"]["app"]})
+        acad = values("autocad")
+        self.assertEqual((acad["INV_PREFIX_STEM"], acad["INV_UPDATE_GLOB"]), ("wine-autocad", "AutoCAD_*_Update.exe"))
+
+    def test_has_app_with_language(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = Path(d, "manifest")
+            m.mkdir()
+            (m / "app.acad.en-US.xml").write_text("<x/>")
+            self.assertTrue(create_installer.has_app(d, "acad.{lang}"))
+            self.assertFalse(create_installer.has_app(d, "inventor"))
+            self.assertTrue(create_installer.has_app(d, "acad.en-US"))
 
     def test_autocad_measured(self):
         acad = prof.load("autocad")
@@ -56,10 +81,10 @@ class Shipped(unittest.TestCase):
             self.assertEqual((c["product"], c["role"]), (product, "product"), name)
 
     def test_install_sh_still_refuses_other_products(self):
-        # this step only names the data; install.sh installs Inventor alone
+        # install.sh installs only Inventor for users (INV_EXPERIMENTAL_PRODUCTS
+        # lets another product's image through, for working on it)
         text = (ROOT / "scripts/install.sh").read_text()
-        self.assertIn('[ "$ci_product" = inventor ] ||', text)
-        self.assertIn("it gets its own prefix, not through this installer (yet)", text)
+        self.assertIn('if [ "$want_product" != inventor ] && [ -z "${INV_EXPERIMENTAL_PRODUCTS:-}" ]; then', text)
 
 
 class Validation(unittest.TestCase):

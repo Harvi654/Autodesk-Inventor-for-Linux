@@ -27,6 +27,7 @@ PROJECT_DIR="$(dirname "$SCRIPTS_DIR")"
 # it starts).
 _env_inv="$(compgen -e | grep '^INV_' || true)"
 INV_PREFIX_FROM_ENV=0; [ -z "${INV_PREFIX:-}" ] || INV_PREFIX_FROM_ENV=1
+_inv_year_from_env=0; [ -z "${INV_YEAR:-}" ] || _inv_year_from_env=1
 _env_save=""
 [ -z "$_env_inv" ] || _env_save="$(declare -px $_env_inv)"
 for _cfg in "$PROJECT_DIR/config.env" "${XDG_CONFIG_HOME:-$HOME/.config}/inventor-on-linux/config.env"; do
@@ -36,6 +37,33 @@ done
 [ -z "$_env_save" ] || eval "$_env_save"
 unset _cfg _env_inv _env_save
 
+# The product this run is for (scripts/profiles/<product>.json): Inventor by
+# default; install.sh sets it from the download, the AutoCAD and Revit
+# scripts set it themselves. What differs per product for choosing a release
+# and a prefix: the prefix's name (~/.<stem><year>), the main program that
+# tells an installed release (with {year}), the update an image carries, the
+# image's application. Inventor's values are written here, so its path needs
+# no profile lookup (tests/test_profile_install.py compares them with
+# scripts/profiles/inventor.json); other products' come from profile.py.
+INV_PRODUCT="${INV_PRODUCT:-inventor}"
+if [ "$INV_PRODUCT" = inventor ]; then
+    INV_PRODUCT_NAME="Autodesk Inventor"
+    INV_PREFIX_STEM=wine-inventor
+    INV_PRODUCT_EXE="Program Files/Autodesk/Inventor {year}/Bin/Inventor.exe"
+    INV_UPDATE_GLOB="Inventor_*_Update.exe"
+    INV_IMAGE_APP=inventor
+else
+    _p="$(python3 -I "$COMMON_DIR/profile.py" install-shell "$INV_PRODUCT")" ||
+        { echo "    ERROR no usable product profile for INV_PRODUCT=$INV_PRODUCT (scripts/profiles/)" >&2; exit 1; }
+    eval "$_p"
+    unset _p
+    # config.env is Inventor's: its prefix and release are not this product's
+    # (only the environment's count)
+    [ "$INV_PREFIX_FROM_ENV" -eq 1 ] || unset INV_PREFIX
+    [ "$_inv_year_from_env" -eq 1 ] || unset INV_YEAR
+fi
+unset _inv_year_from_env
+
 # Inventor release: given (environment, config.env), else the one installed in
 # INV_PREFIX (newest if several), else 2026. Only when INV_PREFIX comes from
 # config.env and that prefix holds no Inventor at all is the release this
@@ -43,10 +71,15 @@ unset _cfg _env_inv _env_save
 # several). INV_YEAR_GIVEN=1 when it was given; INV_PREFIX_SOURCE says where
 # INV_PREFIX came from (environment, config.env, found, default).
 INV_YEAR_GIVEN=0; [ -z "${INV_YEAR:-}" ] || INV_YEAR_GIVEN=1
-inventor_year_in_prefix() {   # PREFIX -> 2027 / "" (newest Inventor in it)
-    local d y=""
-    for d in "$1/drive_c/Program Files/Autodesk/Inventor 20"[0-9][0-9]; do
-        [ -f "$d/Bin/Inventor.exe" ] && y="${d##* }"
+# PREFIX -> 2027 / "": the newest release of this run's product in it, by
+# its main program (INV_PRODUCT_EXE). The name stays from when this was
+# Inventor only; every caller means "this product".
+inventor_year_in_prefix() {
+    local pre="${INV_PRODUCT_EXE%%\{year\}*}" post="${INV_PRODUCT_EXE#*\{year\}}" f y=""
+    for f in "$1/drive_c/$pre"20[0-9][0-9]"$post"; do
+        [ -f "$f" ] || continue
+        f="${f#"$1/drive_c/$pre"}"
+        y="${f:0:4}"
     done
     echo "$y"
 }
@@ -61,7 +94,7 @@ else INV_PREFIX_SOURCE=default; fi
 # (*.backup*, *.bak, *.old) are left out.
 inventor_installs() {
     local p y seen=" "
-    for p in "$INV_CONFIG_PREFIX" "$HOME"/.wine-inventor20[0-9][0-9] "$HOME"/.wine-*/.odis-install-state.json; do
+    for p in "$INV_CONFIG_PREFIX" "$HOME/.$INV_PREFIX_STEM"20[0-9][0-9] "$HOME"/.wine-*/.odis-install-state.json; do
         p="${p%/.odis-install-state.json}"
         [ -n "$p" ] && [ -d "$p/drive_c" ] || continue
         case "${p##*/}" in *.backup*|*.bak|*.old|*-old) continue ;; esac
@@ -88,7 +121,7 @@ _inv_fallback=0
 if [ -z "${INV_YEAR:-}" ] && [ -z "${_INV_FOR_INSTALL:-}" ]; then
     case "$INV_PREFIX_SOURCE" in
         config.env) _inv_fallback=1 ;;
-        default) [ -n "$(inventor_year_in_prefix "$HOME/.wine-inventor2026")" ] || _inv_fallback=1 ;;
+        default) [ -n "$(inventor_year_in_prefix "$HOME/.${INV_PREFIX_STEM}2026")" ] || _inv_fallback=1 ;;
     esac
 fi
 if [ "$_inv_fallback" = 1 ]; then
@@ -105,14 +138,14 @@ INV_YEAR="${INV_YEAR:-2026}"
 # ~/.wine-inventor<year> (one release per prefix).
 if [ "$INV_YEAR_GIVEN" -eq 1 ] && [ "$INV_PREFIX_FROM_ENV" -eq 0 ] && [ -n "${INV_PREFIX:-}" ]; then
     _y="$(inventor_year_in_prefix "$INV_PREFIX")"
-    [ -z "$_y" ] || [ "$_y" = "$INV_YEAR" ] || { INV_PREFIX="$HOME/.wine-inventor$INV_YEAR"; INV_PREFIX_SOURCE=default; }
+    [ -z "$_y" ] || [ "$_y" = "$INV_YEAR" ] || { INV_PREFIX="$HOME/.$INV_PREFIX_STEM$INV_YEAR"; INV_PREFIX_SOURCE=default; }
     unset _y
 fi
 [ -n "${INV_PREFIX:-}" ] || INV_PREFIX_SOURCE=default
 # Inventor's registry major version: 2026 -> 30, 2025 -> 29, ...
 INV_REGMAJOR="${INV_REGMAJOR:-$((INV_YEAR - 1996))}"
 WIN_ROOT="${WIN_ROOT:-/mnt/windows}"
-INV_PREFIX="${INV_PREFIX:-$HOME/.wine-inventor$INV_YEAR}"
+INV_PREFIX="${INV_PREFIX:-$HOME/.$INV_PREFIX_STEM$INV_YEAR}"
 LOGDIR="${INV_LOGDIR:-$PROJECT_DIR/logs}"
 REG_FILE="${REG_FILE:-$PROJECT_DIR/registry/autodesk-full.reg}"
 DOWNLOAD_DIR="${DOWNLOAD_DIR:-$PROJECT_DIR/downloads}"
@@ -685,8 +718,7 @@ vkd3d_label() {
 # --- product profiles ----------------------------------------------------------
 # What the shared core does for each product: scripts/profiles/<product>.json,
 # read by profile.py (the shell never parses JSON). INV_PRODUCT chooses the
-# profile; the AutoCAD and Revit scripts set it, Inventor is the default.
-INV_PRODUCT="${INV_PRODUCT:-inventor}"
+# profile (set near the top of this file).
 profile_load() {   # sets PROFILE_PRODUCT, PROFILE_NAME, PROFILE_DXVK, PROFILE_VKD3D, PROFILE_D3DCOMPILER
     local out
     out="$(python3 -I "$COMMON_DIR/profile.py" shell "$INV_PRODUCT")" ||

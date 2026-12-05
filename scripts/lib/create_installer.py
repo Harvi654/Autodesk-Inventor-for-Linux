@@ -198,6 +198,18 @@ def log_lines(prefix, folder):
     return lines
 
 
+def has_app(image, app):
+    """IMAGE has manifest/app.<app>.xml; APP may hold "{lang}" (AutoCAD's
+    application is acad.<language>, measured 2026-12-05)."""
+    if "{lang}" not in app:
+        return os.path.isfile(os.path.join(image, "manifest", "app.%s.xml" % app))
+    try:
+        names = os.listdir(os.path.join(image, "manifest"))
+    except OSError:
+        return False
+    return any(f.startswith("app.") and f.endswith(".xml") and profiles.app_matches(app, f[4:-4]) for f in names)
+
+
 def make(exe, work, app=None, logfile=None):
     exe = os.path.abspath(exe)
     if not app:
@@ -254,7 +266,7 @@ def make(exe, work, app=None, logfile=None):
             "from what it downloaded (%s)" % (": " + " | ".join(errors) if errors else "", logfile))
     new = [p for p in image_folders(prefix) if p not in before]
     complete = [p for p in new if not image_problems(p)]
-    wanted = [p for p in complete if os.path.isfile(os.path.join(p, "manifest", "app.%s.xml" % app))]
+    wanted = [p for p in complete if has_app(p, app)]
     if len(wanted) != 1:
         raise CreateInstallerError("the Create Installer reported success, but %s - see %s" % (
             "no complete image with manifest/app.%s.xml appeared (%s)" % (
