@@ -181,6 +181,10 @@ def system_checks(settings):
                        + (" - needs NVIDIA's own driver with Vulkan" if nvidia else "")))
     else:
         checks.append(("warn", "Graphics", "unknown (lspci not found)"))
+    level, text = requirements.vulkan_check()
+    if level != "unknown":
+        # a warning only: the system packages may still bring the driver
+        checks.append(("ok" if level == "ok" else "warn", "Vulkan", text.split(": ", 1)[1]))
     session = os.environ.get("XDG_SESSION_TYPE", "") or ("wayland" if os.environ.get("WAYLAND_DISPLAY") else "x11")
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "unknown")
     checks.append(("ok", "Desktop", "%s (%s)" % (desktop, session)))

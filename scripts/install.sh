@@ -230,6 +230,14 @@ ok "ok"
 step "System packages..."
 if [ "$SKIP_PKG" -eq 1 ]; then info "skipped (--skip-packages)"
 else bash "$SCRIPTS_DIR/phase0-setup.sh"; fi
+# Inventor draws through Vulkan (DXVK, vkd3d-proton): without a device its
+# windows stay white. A warning, not a stop - the installation itself works.
+IFS=$'\t' read -r vk_level vk_text < <(inv_requirements vulkan 2>/dev/null || true)
+case "${vk_level:-unknown}" in
+    ok) ok "$vk_text" ;;
+    unknown) info "${vk_text:-Vulkan: not checked}" ;;
+    *) warn "$vk_text" ;;
+esac
 
 step "Wine (winum)..."
 if [ "$SKIP_WINE" -eq 1 ]; then info "skipped (--skip-wine)"
