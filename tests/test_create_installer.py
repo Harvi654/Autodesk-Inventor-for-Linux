@@ -301,6 +301,10 @@ class InstallShWiring(unittest.TestCase):
         self.assertIn('ADDONS+=("$img"', text)
         self.assertIn('install-from-image.py" "$a_img" --prefix "$PREFIX" --app "$a_app"', text)
         self.assertIn("there is no Inventor in $PREFIX yet - install Inventor first", text)
+        # an add-on alone is checked before "no download found" (2026-12-05)
+        self.assertLess(text.index('[ ${#ADDONS[@]} -gt 0 ] && [ ! -f "$PREFIX/.odis-install-state.json" ]'),
+                        text.index("no Autodesk download found in:"))
+        self.assertIn("give the prefix that holds it with --prefix", text)
 
     def test_media_dir_option(self):
         # the home disk is often too small for twice the image's size
