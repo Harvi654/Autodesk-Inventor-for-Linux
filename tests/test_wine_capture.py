@@ -96,7 +96,7 @@ class WineCapture(unittest.TestCase):
         self.assertEqual(lines[:2], ["1", "win7"], out.stdout + out.stderr)
 
     def test_no_shell_pipe_reads_of_wine_reg(self):
-        for f in ("scripts/lib/common.sh", "scripts/lib/migrations.sh", "scripts/launch-inventor.sh"):
+        for f in ("scripts/lib/common.sh", "scripts/lib/migrations.sh", "scripts/launch.sh"):
             for line in (ROOT / f).read_text().splitlines():
                 if "$(" in line and "wine reg query" in line:
                     self.fail("%s: %s" % (f, line.strip()))
