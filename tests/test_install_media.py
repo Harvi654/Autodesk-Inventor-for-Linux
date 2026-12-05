@@ -22,6 +22,9 @@ class InstallMedia(unittest.TestCase):
         self.install = self.scripts / "install.sh"
         shutil.copyfile(fx.ROOT / "scripts/install.sh", self.install)
         (self.scripts / "lib").symlink_to(fx.ROOT / "scripts/lib", target_is_directory=True)
+        # the product profiles: install.sh asks scripts/lib/target.py for the
+        # downloads' product, which reads them next to lib/ (not through the link)
+        (self.scripts / "profiles").symlink_to(fx.ROOT / "scripts/profiles", target_is_directory=True)
         (self.project / "wine").symlink_to(fx.ROOT / "wine", target_is_directory=True)
         fx.write(self.scripts, "finish-install.sh", shell_script("#!/bin/bash\nexit 0\n"))
         fx.write(self.scripts, "install-from-image.py",
