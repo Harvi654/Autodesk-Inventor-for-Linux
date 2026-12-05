@@ -768,11 +768,11 @@ class Installer(Gtk.ApplicationWindow):
     def page_downloads(self):
         box = margin(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), 24)
         box.append(label(markup="<span size='large' weight='bold'>Autodesk's download</span>"))
-        box.append(label(markup="In your Autodesk account, make a <b>Custom Install</b> of Inventor "
-                         "(Windows, your language, the newest update included) and download its "
-                         "<b>Create Installer</b> - one small file, e.g. "
-                         "<tt>Create_Installer_INVPROSA_2027_2_English_WIN64.exe</tt>. The installer runs it "
-                         "to download Inventor. (A <i>Browser download</i>, <tt>…_db_001_002.exe</tt> + "
+        box.append(label(markup="In your Autodesk account, <b>Products and Services</b> → Inventor "
+                         "Professional: choose the version, <b>Win 64</b> and your language, then the "
+                         "<b>arrow</b> next to Install → <b>Download</b>. You get one small file, e.g. "
+                         "<tt>Create_Installer_INVPROSA_2027_2_English_WIN64.exe</tt> (Autodesk's Create "
+                         "Installer); the installer runs it to download Inventor. (A <i>Browser download</i>, <tt>…_db_001_002.exe</tt> + "
                          "<tt>…_db_002_002.7z</tt>, still works.) Found on this computer:"))
         self.dl_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.dl_list.add_css_class("boxed-list")

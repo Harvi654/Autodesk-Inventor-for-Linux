@@ -241,8 +241,10 @@ below), as they concern every product.
 After the first real install from a Create Installer (phase 2), the
 maintainer decided:
 
-- **One way, documented:** README and GUI describe only Autodesk's Custom
-  Install / Create Installer download (`Create_Installer_*.exe`); the GUI
+- **One way, documented:** README and GUI describe only Autodesk's
+  Download (Products and Services → the product → arrow next to Install →
+  Download; not "Custom Install", corrected by the maintainer 2026-12-05),
+  which gives a Create Installer (`Create_Installer_*.exe`); the GUI
   lists it first and prefers it over a Browser download of the same
   release. The older inputs (Browser download, an unpacked image) keep
   working and stay in the README under "Older ways", not removed.
@@ -256,10 +258,38 @@ maintainer decided:
 - **AutoCAD, Revit and others** the same way, each from its own Create
   Installer into its own prefix, through the product profiles (phase 5).
 
-Next, in this order: measure a Custom Install with Inventor plus Vault
-(and Nastran) - which images it builds and where; phase 3 installs them
-into the Inventor prefix from those images; then the AutoCAD profile with
-its own Create Installer.
+Each product has its own Download and so its own Create Installer
+(maintainer's list, 2026-12-05; the code after `Create_Installer_` names
+the product, then release and update):
+
+| Product | Create Installer |
+|---|---|
+| Inventor Professional | `Create_Installer_INVPROSA_2027_2_English_WIN64.exe` |
+| Vault (client) | `Create_Installer_PLC0000006_2027_1_English_WIN64.exe` |
+| Inventor Nastran | `Create_Installer_NINCAD_2027_English_WIN64.exe` |
+| Inventor Tolerance Analysis | `Create_Installer_INVTOL_2027_English_WIN64.exe` |
+| AutoCAD | `Create_Installer_ACD_2027_1_1_English_WIN64.exe` |
+| Revit | `Create_Installer_RVT_2027_4_English_WIN64.exe` |
+
+So the product codes go into the product profiles (which Create Installer
+is which product, which prefix it goes to: INVPROSA/PLC0000006/NINCAD/
+INVTOL into Inventor's, ACD and RVT into their own). Vault's code says
+nothing about Vault, so the profile, not a name pattern, decides. Inventor
+Nastran is also offered for Linux in the account (its solver; not used
+here). Inventor's own Create Installer also built a Nastran image
+(phase 2 test) - whether that is the same as NINCAD's is to be compared.
+
+Next, in this order: phase 3 installs an add-on's Create Installer
+(Vault first, PR #8) into the Inventor prefix of its release; the profiles
+learn the codes; then the AutoCAD profile with its own Create Installer.
+
+Open (2026-12-05): Autodesk offers a Licensing Service update,
+17.2.0.17154 ("Autodesk Licensing Service Update - December 2026", a
+critical fix; an automatic update follows in the coming weeks), newer than
+the 17.1.0.16893 in the 2027 images. Check it in a copy of a prefix (the
+service starts, sign-in, licence) before the automatic update reaches
+users' prefixes; Autodesk Access is skipped here, so how that automatic
+update arrives under Wine is also open.
 
 ## Python and product profiles (decided 2026-12-04)
 
