@@ -9,7 +9,13 @@ window and without sign-in. This module runs it in a throwaway Wine prefix of
 its own and hands the finished image to install.sh.
 
     create_installer.py is EXE          exit 0 when EXE is a Create Installer
-    create_installer.py make EXE WORK   build the image under WORK, print its path
+    create_installer.py classify EXE    role, product, app, release, name -
+                                        from the code in its name and the
+                                        product profiles (exit 1: unknown)
+    create_installer.py make EXE WORK [APP]
+                                        build the image under WORK, print its
+                                        path (APP: whose image, default from
+                                        classify, else inventor)
 
 What it does follows what was measured on 2026-12-04
 (docs/drafts/shared-installer-plan.md, "Interrupted downloads"):
@@ -20,10 +26,10 @@ What it does follows what was measured on 2026-12-04
   its start and fills it while it downloads; an interrupted run leaves it
   half full, and the next run writes "<product name> (1)" next to it,
   reusing the download cache in C:\\Autodesk\\WI;
-- a deployment can make more than one image (the Inventor deployment also
-  made "Autodesk Inventor Nastran 2027 - (EN)", under C:\\users\\Default);
-  the Inventor image is installed, complete others are kept in
-  WORK/other-images/ for later (phase 3), not installed;
+- a deployment could make more than one image: the one of the product
+  asked for is taken (manifest/app.<app>.xml), complete others are kept in
+  WORK/other-images/, not installed. (C:\\users\\Default\\Downloads in a
+  new prefix links to the user's own Downloads; links are not followed.)
 - so the image is the folder this run created; it counts as finished only
   when the run's log says "The deployment image is created successfully",
   setup.xml is at the image's top (no image\\ staging folder left), and the
@@ -49,8 +55,11 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import odis  # noqa: E402
+import profile as profiles  # noqa: E402  (scripts/lib/profile.py)
 
 NAME = re.compile(r"^Create_Installer_.+\.exe$", re.IGNORECASE)
+# Create_Installer_<CODE>_<release>[_<update>[_<patch>]]_<language>_WIN64.exe
+CODE = re.compile(r"^Create_Installer_([A-Za-z0-9]+)_(20\d\d)(?:_\d+)*_", re.IGNORECASE)
 SUCCESS = "The deployment image is created successfully"
 TOOL = "adodisdeploytool.exe"
 
@@ -74,6 +83,20 @@ def is_create_installer(path):
         return False
     names = {line.split()[-1].replace("\\", "/").rsplit("/", 1)[-1].lower() for line in out.splitlines() if line.split()}
     return TOOL in names and "collection.xml" in names
+
+
+def classify(path):
+    """What a Create Installer is for, by its code and the product profiles:
+    {code, release, product, app, role, name}, or None for an unknown code."""
+    m = CODE.match(os.path.basename(path))
+    if not m:
+        return None
+    code = m.group(1).upper()
+    known = profiles.create_installer_codes().get(code)
+    if not known:
+        return None
+    product, app, role, name = known
+    return {"code": code, "release": m.group(2), "product": product, "app": app, "role": role, "name": name}
 
 
 def stamp(path):
@@ -175,8 +198,10 @@ def log_lines(prefix, folder):
     return lines
 
 
-def make(exe, work, logfile=None):
+def make(exe, work, app=None, logfile=None):
     exe = os.path.abspath(exe)
+    if not app:
+        app = (classify(exe) or {}).get("app") or "inventor"
     work = os.path.abspath(work)
     os.makedirs(work, exist_ok=True)
     lock = open(os.path.join(work, ".lock"), "w")
@@ -229,16 +254,15 @@ def make(exe, work, logfile=None):
             "from what it downloaded (%s)" % (": " + " | ".join(errors) if errors else "", logfile))
     new = [p for p in image_folders(prefix) if p not in before]
     complete = [p for p in new if not image_problems(p)]
-    inventor = [p for p in complete if os.path.isfile(os.path.join(p, "manifest", "app.inventor.xml"))]
-    if len(inventor) != 1:
+    wanted = [p for p in complete if os.path.isfile(os.path.join(p, "manifest", "app.%s.xml" % app))]
+    if len(wanted) != 1:
         raise CreateInstallerError("the Create Installer reported success, but %s - see %s" % (
-            "no complete Inventor image appeared (%s)" % (", ".join(os.path.basename(p) for p in complete)
-                                                         or "nothing complete") if not inventor else
-            "it made several Inventor images (%s)" % ", ".join(os.path.basename(p) for p in inventor), logfile))
-    image = inventor[0]
-    # A deployment can hold other products too (Vault, Nastran, ...; one
-    # built under C:\users\Default, 2026-12-04): kept for later, not installed
-    # yet. Everything else is what interrupted runs left.
+            "no complete image with manifest/app.%s.xml appeared (%s)" % (
+                app, ", ".join(os.path.basename(p) for p in complete) or "nothing complete") if not wanted else
+            "it made several such images (%s)" % ", ".join(os.path.basename(p) for p in wanted), logfile))
+    image = wanted[0]
+    # Other complete images: kept, not installed. Everything else is what
+    # interrupted runs left.
     for p in complete:
         if p != image:
             keep_other(p, work)
@@ -265,13 +289,19 @@ def main(argv):
     try:
         if len(argv) == 3 and argv[1] == "is":
             return 0 if is_create_installer(argv[2]) else 1
-        if len(argv) == 4 and argv[1] == "make":
-            print(make(argv[2], argv[3]))
+        if len(argv) == 3 and argv[1] == "classify":
+            c = classify(argv[2])
+            if not c:
+                return 1
+            print("\t".join(c[k] for k in ("role", "product", "app", "release", "name")))
+            return 0
+        if len(argv) in (4, 5) and argv[1] == "make":
+            print(make(argv[2], argv[3], argv[4] if len(argv) == 5 else None))
             return 0
     except CreateInstallerError as e:
         say("ERROR %s" % e)
         return 1
-    sys.stderr.write("usage: create_installer.py is EXE | make EXE WORK\n")
+    sys.stderr.write("usage: create_installer.py is EXE | classify EXE | make EXE WORK [APP]\n")
     return 2
 
 

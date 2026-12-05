@@ -190,13 +190,13 @@ first, it would sit on parts that are still changing.
   Maintainer's test 2026-12-04 (Inventor Professional 2027 Create
   Installer, `--media-dir` on another disk, stopped with Ctrl+C and run
   again): the half image moved aside, the image finished, Inventor 2027.2
-  installed with its `WF5/` update. Open: the tool also built
-  `Autodesk Inventor Nastran 2027 - (EN)` (2.4 GB), not in the user's but
-  in `C:\users\Default\Downloads\Autodesk\`; the installer does not use
-  it (Nastran is a package of the Inventor image, installed as such) and
-  removes it with the download prefix. To check in the Windows VM (online
-  snapshot): does Create Installer write that second image there too, and
-  where; and why Wine puts it under `Default`.
+  installed with its `WF5/` update. The `Autodesk Inventor Nastran 2027 -
+  (EN)` folder seen under `C:\users\Default\Downloads\Autodesk\` was not
+  built by that run: `Default\Downloads` in a new prefix is a link to the
+  user's own `~/Downloads`, which still held the NINCAD image from the
+  quiet-mode research of 2026-12-03 (found 2026-12-05, when it showed up
+  in a fresh prefix for Vault too). The installer follows no links there,
+  so it neither used nor removed it.
 - **Phase 3 - components, also added to an existing prefix.** First on
   the command line:
   - The prefix records what it holds (product, year, components,
@@ -276,12 +276,32 @@ is which product, which prefix it goes to: INVPROSA/PLC0000006/NINCAD/
 INVTOL into Inventor's, ACD and RVT into their own). Vault's code says
 nothing about Vault, so the profile, not a name pattern, decides. Inventor
 Nastran is also offered for Linux in the account (its solver; not used
-here). Inventor's own Create Installer also built a Nastran image
-(phase 2 test) - whether that is the same as NINCAD's is to be compared.
+here). Inventor's own image already holds Nastran (`InvNastran`, part of
+`app.inventor`); what NINCAD's image adds to it is to be compared.
 
 Next, in this order: phase 3 installs an add-on's Create Installer
 (Vault first, PR #8) into the Inventor prefix of its release; the profiles
 learn the codes; then the AutoCAD profile with its own Create Installer.
+
+*Phase 3, first step (2026-12-05):* Vault's Create Installer builds
+"Vault Basic 2027 (Client) - (EN)" with `manifest/app.vbc.xml` (5.8 GB,
+measured). The Inventor profile maps `PLC0000006` to that add-on;
+`create_installer.py classify` names a download's product and role, `make`
+takes the image of the app asked for; `install.sh` installs an add-on
+with `install-from-image.py --app vbc` into Inventor's prefix after the
+updates, and refuses it without an Inventor there; the GUI lists it as an
+add-on, not preselected. Vault's launcher, menu entry and DPI migration
+come from PR #8 (rebased, its migration renumbered).
+
+**Updates without Autodesk Access** (maintainer, 2026-12-05): Access is
+not run - it is ODIS's own update mechanism, starts with Inventor, and
+would need research and lasting maintenance. Updates come from a newer
+Create Installer: the update it carries is installed, finished packages
+are skipped. Whether a newer image's newer component packages (licensing,
+Identity Manager, ...) are installed over the older ones, or skipped as
+done, is to be checked with the next image that brings one. Separate component
+installers (e.g. the Licensing Service update) may be accepted the same
+way as `*_Update.exe` later.
 
 Open (2026-12-05): Autodesk offers a Licensing Service update,
 17.2.0.17154 ("Autodesk Licensing Service Update - December 2026", a

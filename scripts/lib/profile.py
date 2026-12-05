@@ -18,6 +18,14 @@ Schema 1:
     graphics.d3dcompiler_47 "native" (the product brings the DLL) or
                             "native,builtin" (it may not: Wine's own is the
                             fallback)
+    create_installer  optional: which Autodesk Create Installer downloads
+                    belong to this product, by the code after
+                    "Create_Installer_" (maintainer's list, 2026-12-05):
+        product     {CODE: app} - the product itself; app = its
+                    manifest/app.<app>.xml
+        add_ons     {CODE: {"app": ..., "name": ...}} - companion products
+                    of the same release installed into this product's
+                    prefix (AGENTS.md: Vault, Nastran, Tolerance Analysis)
     notes           free text, why (not read by the scripts)
 
 Standard library only (shared-installer-plan.md, "Python and product
@@ -59,7 +67,16 @@ def validate(product, data):
     need(isinstance(g["dxvk"], bool) and isinstance(g["vkd3d_proton"], bool), "dxvk, vkd3d_proton: true or false")
     need(g["dxvk"] or not g["vkd3d_proton"], "vkd3d_proton needs dxvk (it uses DXVK's dxgi)")
     need(g["d3dcompiler_47"] in D3DCOMPILER, "d3dcompiler_47: one of %s" % ", ".join(D3DCOMPILER))
-    unknown = set(data) - {"schema", "product", "name", "graphics", "notes"}
+    ci = data.get("create_installer", {})
+    need(isinstance(ci, dict) and set(ci) <= {"product", "add_ons"}, "create_installer: product, add_ons")
+    code = re.compile(r"[A-Z0-9]+")
+    for c, app in ci.get("product", {}).items():
+        need(code.fullmatch(c) and isinstance(app, str) and app, "create_installer.product: CODE -> app")
+    for c, a in ci.get("add_ons", {}).items():
+        need(code.fullmatch(c) and isinstance(a, dict) and set(a) == {"app", "name"}
+             and all(isinstance(v, str) and v for v in a.values()),
+             "create_installer.add_ons: CODE -> {app, name}")
+    unknown = set(data) - {"schema", "product", "name", "graphics", "create_installer", "notes"}
     need(not unknown, "unknown keys: %s" % ", ".join(sorted(unknown)))
     return data
 
@@ -86,6 +103,20 @@ def shell(data):
         ("PROFILE_D3DCOMPILER", g["d3dcompiler_47"]),
     ]
     return "".join("%s=%s\n" % (k, shlex.quote(v)) for k, v in values)
+
+
+def create_installer_codes():
+    """{CODE: (product, app, role, name)} over all profiles; role is
+    "product" or "add_on"."""
+    out = {}
+    for p in products():
+        data = load(p)
+        ci = data.get("create_installer", {})
+        for c, app in ci.get("product", {}).items():
+            out[c] = (p, app, "product", data["name"])
+        for c, a in ci.get("add_ons", {}).items():
+            out[c] = (p, a["app"], "add_on", a["name"])
+    return out
 
 
 def products():
