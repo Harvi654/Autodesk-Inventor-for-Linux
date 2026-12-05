@@ -667,7 +667,7 @@ menu entry when the Vault client is in the prefix.
 |---|---|---|
 | Vault Explorer does not start: `DirectoryNotFoundException` for a path `...\unix\home\...` | Vault's .NET host uses the working directory as content root; started from a Linux folder, which has no drive letter with isolation (no `Z:`), the working directory becomes a `\\?\unix\...` path it cannot use | the launcher starts it from its own folder (`Vault Client <year>\Explorer`) |
 | Black area over the right pane, start page drawn shifted to the left, login dialog with doubled labels (scaling above 96 DPI) | `Connectivity.Vault.exe` is DPI unaware, so Wine scales its window surface; the start page is CefSharp, a child window owned by another process, which draws unscaled straight to the X window - in the wrong place, and the place it belongs stays black | `dpiAwareness=1` (system aware) under `Image File Execution Options\Connectivity.Vault.exe`, which Wine's `user32` reads at process start: Vault scales itself, nothing is scaled by Wine (prefix migration `0014-vault-dpi-aware`) |
-| Dark-theme menus invisible (opened, but behind a shadow) under KWin | winex11 keeps a window managed although it lost its caption before it was shown | separate draft patch, `patches/drafts/winex11-unmanaged-before-map.patch` |
+| Dark-theme menus invisible (opened, but behind a shadow) under KWin | winex11 keeps a window managed although it lost its caption before it was shown | winum candidate `winex11-unmanaged-before-map` ([winum PR #3](https://github.com/Harvi654/winum/pull/3), Lukas10999); not in a winum release yet |
 
 How the DPI cause was found: at 96 DPI (`wine reg add 'HKCU\Control
 Panel\Desktop' /v LogPixels /t REG_DWORD /d 96 /f`) the black area, the
@@ -711,6 +711,26 @@ release (PR #91, the Inventor profile names the code). The DPI step was
 renumbered from 0012 to `0014-vault-dpi-aware` when this work was rebased
 onto `main`, where 0012 and 0013 had been taken meanwhile; the history
 below keeps the number it had then.
+
+Install from the Create Installer, checked by the maintainer (2026-12-05,
+`winum-11.23-1`, Arch + KDE Plasma 6 Wayland, AMD RX 9060 XT, Inventor
+2027.2 build 334 on DirectX 12): the Vault steps went into
+`~/.wine-inventor2027`, the shared components already there were skipped,
+migration 0014 was applied in the same run; Vault Explorer (build
+32.0.71.0) starts sharp, its menus (light theme) open, About and
+Customization work; Inventor keeps build 334, shows the Vault tab, opens
+DWG and STEP, and GD&T symbols in a drawing are right. Not checked here:
+sign-in and the Vault tab's commands (no Vault server on this machine),
+the dark theme (its setting needs a sign-in). Seen on Vault's exit:
+`err:ole:CoReleaseMarshalData ... 0x8001011d` repeated (RPC_E_DISCONNECTED,
+the other side already gone); Vault exits with code 0, nothing found
+broken by it. The image also brings "Inventor Interoperability 2027",
+which replaced the GD&T fonts `AMGDT___.ttf` and `AIGDT___.TTF` with
+files of another size; DWG, STEP and GD&T were checked after it.
+Found on the way and fixed in PR #92: Vault's Create Installer given alone
+stopped with "no Autodesk download found" (an `INV_PREFIX` left exported
+from a test run named an empty prefix, and the add-on check came after the
+generic one), and `INV_APP=vault` from a terminal took the 2026 prefix.
 
 Lifecycle of the shared prefix, rerun on `winum-11.22-1` (2026-11-18, after
 the prefix was updated from `wine-inventor-11.20-6` by migrations 0002 to
@@ -2200,6 +2220,12 @@ Windows. Three rounds done today (old version, Network Address control,
 `EndDialog`); stopped here per the three-round rule.
 
 ## Result log
+
+**2026-12-05 - Vault client from its Create Installer:** installed into the
+Inventor 2027 prefix with migration 0014; Vault Explorer and Inventor's
+Vault tab start, menus open in the light theme; sign-in not tested (no
+server). Two installer/launcher fixes (PR #92). Details in
+[Vault Basic 2027 client](#vault-basic-2027-client-vault-explorer--inventors-vault-add-in).
 
 **2026-12-04 - Missing installer option value:** `install.sh --prefix`
 now asks for a folder. A command-line test checks the diagnostic.
