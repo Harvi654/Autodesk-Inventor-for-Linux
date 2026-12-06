@@ -314,7 +314,7 @@ step "Wine (winum)..."
 if [ "$SKIP_WINE" -eq 1 ]; then info "skipped (--skip-wine)"
 elif [ "$INV_WINE" = system ]; then
     if [ -n "$(wine_winum_name)" ]; then ok "INV_WINE=system: $(wine_winum_name) in PATH"
-    else warn "INV_WINE=system: $(wine --version 2>/dev/null) is not winum - Inventor's fixes are only in winum (bash $SCRIPTS_DIR/get-wine.sh)"; fi
+    else warn "INV_WINE=system: $(wine --version 2>/dev/null) is not winum - this project's Wine fixes are only in winum (bash $SCRIPTS_DIR/get-wine.sh)"; fi
 else
     bash "$SCRIPTS_DIR/get-wine.sh"
     select_wine
@@ -364,7 +364,7 @@ done
 # that goes into Inventor's prefix of the same release (Vault, ...).
 for f in "${CREATE_INSTALLERS[@]}"; do
     ci="$(python3 -I "$COMMON_DIR/create_installer.py" classify "$f")" ||
-        die "$(basename "$f") is a Create Installer this installer does not know (the code after Create_Installer_) - only Inventor and its add-ons are installed here"
+        die "$(basename "$f") is a Create Installer this installer does not know (the code after Create_Installer_) - only the products in scripts/profiles/ and their add-ons are installed here"
     IFS=$'\t' read -r ci_role ci_product ci_app ci_release ci_name <<< "$ci"
     [ "$ci_product" = "$INV_PRODUCT" ] ||
         die "$(basename "$f") is $ci_name's Create Installer - it gets its own prefix, not through this installer (yet)"
@@ -388,7 +388,7 @@ for g in "${!DLGROUPS[@]}"; do
     mapfile -t parts < <(printf '%s' "${DLGROUPS[$g]}" | sed '/^$/d' | sort)
     img="$(unpack "${parts[@]}")"
     if [ -z "$img" ]; then
-        warn "skipped (not an Inventor download or update): $(printf '%s ' "${parts[@]##*/}")"
+        warn "skipped (not a download or update of $P_NAME): $(printf '%s ' "${parts[@]##*/}")"
         continue
     fi
     add_image "$img"
@@ -418,9 +418,9 @@ if [ -z "$PRODUCT" ] && [ ${#EXES[@]} -eq 0 ] && [ ${#UPDATES[@]} -eq 0 ] && [ !
     die "no Autodesk download found in: ${ARGS[*]} (expected the ..._db_..._002.7z / .exe files - see README, step 1)"
 fi
 if [ -z "$PRODUCT" ] && [ ! -f "$PREFIX/.odis-install-state.json" ]; then
-    die "none of the downloads is the Inventor installer itself (only updates?)"
+    die "none of the downloads is the $P_NAME installer itself (only updates?)"
 fi
-[ -n "$PRODUCT" ] && ok "Inventor: $PRODUCT"
+[ -n "$PRODUCT" ] && ok "$P_NAME: $PRODUCT"
 for u in "${UPDATES[@]}"; do ok "update:   $u"; done
 for a in "${ADDONS[@]}"; do ok "add-on:   ${a##*$'\t'} (${a%%$'\t'*})"; done
 # The image's own release must be the one this run installs (one release per

@@ -114,7 +114,7 @@ class ImageUpdates(unittest.TestCase):
         self.wf5("Inventor_2027.2_Update.exe", "broken")
         out, err = self.run_sh('image_updates_to_add "$1"', self.image)
         self.assertEqual(out, [])
-        self.assertIn("skipped (not an Inventor update): WF5/Inventor_2027.2_Update.exe", err)
+        self.assertIn("skipped (not an update of Inventor): WF5/Inventor_2027.2_Update.exe", err)
 
     def test_install_sh_puts_image_updates_first_and_has_the_option(self):
         text = (ROOT / "scripts" / "install.sh").read_text()
