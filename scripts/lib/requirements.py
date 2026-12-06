@@ -32,6 +32,23 @@ ENV_FILE = os.path.join(HERE, "requirements.env")
 GB = 1024 ** 3     # as du -h / df -h count; the measurements were made with du
 
 
+def product_name(env=None):
+    """The product the messages are about, without "Autodesk ": Inventor,
+    unless INV_PRODUCT names another product (install.sh sets it from the
+    download); its name comes from scripts/profiles/<product>.json."""
+    env = os.environ if env is None else env
+    product = env.get("INV_PRODUCT") or "inventor"
+    if product == "inventor":
+        return "Inventor"
+    import json
+    try:
+        with open(os.path.join(HERE, "..", "profiles", product + ".json")) as f:
+            name = json.load(f)["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return product
+    return name[len("Autodesk "):] if name.startswith("Autodesk ") else name
+
+
 def load(path=ENV_FILE):
     """NAME=value lines of requirements.env -> {NAME: float}."""
     req = {}
@@ -163,12 +180,16 @@ def mem_check(req=None, path=None):
     if g is None:
         return "ok", "memory: unknown (no MemTotal in /proc/meminfo)"
     shown = "%.1f GiB" % g
+    name = product_name()
+    # 16 GB is Autodesk's minimum for Inventor; for the other products it is
+    # this project's recommendation
+    below = "far below Autodesk's minimum of 16 GB" if name == "Inventor" else "far below the recommended 16 GB"
     if g < req["REQ_RAM_LOW_GIB"]:
-        return "low", ("memory: %s - far below Autodesk's minimum of 16 GB; Inventor may not even start "
-                       "properly, and it is not usable for work" % shown)
+        return "low", ("memory: %s - %s; %s may not even start properly, and it is not usable for work"
+                       % (shown, below, name))
     if g < req["REQ_RAM_GIB"]:
-        return "warn", ("memory: %s - 16 GB or more recommended; with 8 GB Inventor starts but is not "
-                        "usable for work" % shown)
+        return "warn", ("memory: %s - 16 GB or more recommended; with 8 GB %s starts but is not "
+                        "usable for work" % (shown, name))
     return "ok", "memory: %s" % shown
 
 
@@ -229,12 +250,13 @@ def vulkan_check(run=subprocess.run):
             cur[key.strip()] = value.strip()
     devices = [(d.get("deviceName", "?"), d.get("deviceType", "")) for d in devices if d]
     if not devices:
-        return "bad", ("Vulkan: no device - Inventor cannot draw its windows (they stay white). In a virtual "
+        return "bad", ("Vulkan: no device - %s cannot draw its windows (they stay white). In a virtual "
                        "machine turn on 3D acceleration, or install the software Vulkan driver (Arch: "
-                       "vulkan-swrast; Debian/Ubuntu, Fedora: mesa-vulkan-drivers) - very slow, for tests only")
+                       "vulkan-swrast; Debian/Ubuntu, Fedora: mesa-vulkan-drivers) - very slow, for tests only"
+                       % product_name())
     names = ", ".join(n for n, _ in devices)
     if all(t.endswith("_CPU") for _, t in devices):
-        return "warn", "Vulkan: only a software device (%s) - Inventor runs, but very slowly" % names
+        return "warn", "Vulkan: only a software device (%s) - %s runs, but very slowly" % (names, product_name())
     return "ok", "Vulkan: %s" % names
 
 

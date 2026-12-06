@@ -138,6 +138,37 @@ class Memory(unittest.TestCase):
         self.assertTrue(lines[1].startswith("warn\tmemory: 7.6 GiB - 16 GB or more recommended"), lines[1])
 
 
+class ProductName(unittest.TestCase):
+    """The messages name the product being installed (INV_PRODUCT), not
+    always Inventor (AutoCAD on Ubuntu 26.04, 2026-12-06)."""
+    def setUp(self):
+        self.r = load_module()
+        self.tmp = tempfile.TemporaryDirectory(prefix="inventor-mem-")
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_names(self):
+        self.assertEqual(self.r.product_name({}), "Inventor")
+        self.assertEqual(self.r.product_name({"INV_PRODUCT": "inventor"}), "Inventor")
+        self.assertEqual(self.r.product_name({"INV_PRODUCT": "autocad"}), "AutoCAD")
+        self.assertEqual(self.r.product_name({"INV_PRODUCT": "revit"}), "Revit")
+        self.assertEqual(self.r.product_name({"INV_PRODUCT": "nosuch"}), "nosuch")
+
+    def test_memory_and_vulkan_texts_for_autocad(self):
+        p = Path(self.tmp.name) / "meminfo"
+        p.write_text("MemTotal:       7500000 kB\n")
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"INV_PRODUCT": "autocad"}):
+            level, text = self.r.mem_check(path=str(p))
+            self.assertEqual(level, "low")
+            self.assertIn("far below the recommended 16 GB; AutoCAD may not even start", text)
+            self.assertNotIn("Inventor", text)
+            out = SimpleNamespace(returncode=0, stdout="GPU0:\n\tdeviceType = PHYSICAL_DEVICE_TYPE_CPU\n"
+                                  "\tdeviceName = llvmpipe\n", stderr="")
+            level, text = self.r.vulkan_check(run=lambda *a, **k: out)
+            self.assertEqual(level, "warn")
+            self.assertIn("AutoCAD runs, but very slowly", text)
+
+
 class OnlyTheFrontEnds(unittest.TestCase):
     def test_nix_build_path_does_not_check(self):
         # install-from-image.py and finish-install.sh run in the Nix build
