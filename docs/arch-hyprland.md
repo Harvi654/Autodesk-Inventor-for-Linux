@@ -2235,7 +2235,109 @@ messages) to find the call whose result differs, then MEASURE it on
 Windows. Three rounds done today (old version, Network Address control,
 `EndDialog`); stopped here per the three-round rule.
 
+## "Non-Unique Project File Names" drawn blank (winum candidate)
+
+**Symptom.** Opening an assembly whose project contains several files with
+the same name (Inventor 2027.2, winum-11.23-1, KDE Plasma 6 / Xwayland)
+shows "Non-Unique Project File Names" as a white window: only its "Other"
+button is drawn, the message ("Multiple files named ... were found"), the
+list of locations and the OK button are missing. The dialog works
+(Escape, Other) - it is only not painted.
+
+**Cause.** Nothing calls `ShowWindow` for this dialog. While it is hidden,
+Inventor sends it `WM_SETREDRAW(FALSE)`, fills the list, and
+`WM_SETREDRAW(TRUE)` sets `WS_VISIBLE`. In Wine that runs
+`update_window_state()` (win32u), which gives the top-level window its
+first real window surface and maps the X window, but with `SWP_NOREDRAW`:
+nothing is invalidated, so the dialog and its controls never get
+`WM_PAINT`. The "Other" button is drawn only because it gets the focus and
+invalidates itself. Upstream Wine has the same code.
+
+**Fix.** winum candidate
+[`win32u-setredraw-show-repaint`](https://github.com/Harvi654/winum/tree/main/patches/candidates):
+when `update_window_state()` gives a top-level window that was not on
+screen its first surface, the window and its children are invalidated.
+Windows already on screen are unchanged. Its user32 test and the MEASURE
+program `docs/wine-repro/win32u-setredraw-hidden-toplevel` are in winum.
+
+**How it was found** (a copy of the prefix, never the running Inventor):
+
+```sh
+cp -a --reflink=always ~/.wine-inventor2027 <copy>   # btrfs: no extra space
+kwin_wayland --virtual --xwayland --socket inv-test --width 2560 --height 1440 --scale 1.5 &
+# Identity Manager, licensing service, then Inventor.exe with the .iam, in <copy>,
+# DISPLAY of that KWin, Vulkan on the Intel iGPU only
+WINEDEBUG=err+all,fixme-all,+win,+x11drv,+event wine Inventor.exe 'D:\...\assembly.iam'
+```
+
+A small program listing the dialog's children (`EnumChildWindows`) showed
+all controls present and visible; `GetUpdateRect` was empty, and an outside
+`RedrawWindow(RDW_INVALIDATE | RDW_ALLCHILDREN)` drew the whole dialog,
+while an X expose did not (the surface itself was empty). In the trace the
+dialog gets `RedrawWindow(RDW_VALIDATE | RDW_ALLCHILDREN)` (the
+`WM_SETREDRAW(FALSE)` path of `DefWindowProc`) and then `WS_VISIBLE` without
+any `show_window`, followed by `apply_window_pos ... surface <dummy> -> <new>`
+with flags `SWP_NOREDRAW`.
+
+**Still open.** The Windows values (L1) and a cross review; until the
+candidate is in a winum release, the dialog stays blank with the released
+Wine (press Escape or Other as before). Inventor's log also had a burst of
+`user_callback_handler ignoring exception c0000005` the same day; it did
+not occur when the dialog was reproduced, its cause is not known.
+
+**For a Wine bug report.** A hidden top-level window with a visible child;
+`SendMessage(WM_SETREDRAW, FALSE)` then `(TRUE)` (or `SetWindowLong` adding
+`WS_VISIBLE`): the window is shown on screen, `GetUpdateRect` is FALSE for
+it and the child, and no `WM_PAINT` arrives. The MEASURE program records
+Windows' values.
+
+**Validation level:** L0 (local build), L2 (user32 `win`, paired), L3
+(reproducer) and L4 in a test copy of Inventor 2027.2 (Graphics driver
+DirectX 12, Intel iGPU); L1 and the maintainer's L4 pending.
+
+## Emoji in file names show as boxes (open)
+
+**Symptom.** A file named `bot 🔥🔥🔥.iam` appears as `bot □□□.iam` in the
+Open dialog's suggestion list and the document tabs, and with three white
+boxes in the Home page's Recent list.
+
+**Cause - two paths, neither fixable by a font setting:**
+
+- *GDI* (Open dialog suggestions, tabs, browser): Wine's win32u text
+  functions (`ExtTextOut`, `GetTextExtentExPoint`, `GetGlyphIndices`) handle
+  a string one UTF-16 unit at a time; an emoji outside the Basic
+  Multilingual Plane is a surrogate pair, so each half is looked up alone,
+  is found in no font, and is drawn as the default glyph - two boxes per
+  emoji. Font linking (`FontLink\SystemLink`) works per character as well,
+  so linking an emoji font changes nothing. A test program
+  (`ExtTextOutW` of the name in Tahoma, Arial, Noto Sans and Noto Color
+  Emoji) drew two boxes per emoji in every font, and nothing at all with
+  Noto Color Emoji selected directly.
+- *DirectWrite* (the Home page is WebView2): Wine's system font fallback
+  has no entry for the emoji blocks, and Chromium asks for "Segoe UI
+  Emoji", which the prefix does not have.
+
+The only emoji font installed on the test machine, Noto Color Emoji, is
+colour bitmaps only (CBDT, one 109-pixel size): Wine's GDI does not scale
+bitmap fonts and Wine's DirectWrite does not implement `GetGlyphImageData`,
+so even a working fallback would draw nothing useful with it. A monochrome
+outline emoji font (e.g. Noto Emoji) would be needed, which would be a new
+download for the installer.
+
+**What a fix needs:** surrogate pairs in win32u's text functions (one glyph
+per pair, with font linking for code points above U+FFFF), an emoji entry
+in DirectWrite's system fallback, and a monochrome emoji font in the prefix
+(new pinned download), each measured on Windows first.
+
 ## Result log
+
+**2026-12-14 - Blank "Non-Unique Project File Names" dialog; emoji boxes:**
+the dialog is shown through `WM_SETREDRAW(TRUE)` and Wine never invalidates
+it; fixed by winum candidate `win32u-setredraw-show-repaint` (checked in a
+copy of Inventor 2027.2, DirectX 12). Emoji in file names need Wine work
+and an emoji font - written up, not fixed. Details in
+["Non-Unique Project File Names" drawn blank](#non-unique-project-file-names-drawn-blank-winum-candidate)
+and [Emoji in file names](#emoji-in-file-names-show-as-boxes-open).
 
 **2026-12-05 - Vault client from its Create Installer:** installed into the
 Inventor 2027 prefix with migration 0014; Vault Explorer and Inventor's
