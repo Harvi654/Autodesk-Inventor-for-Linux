@@ -2254,7 +2254,7 @@ nothing is invalidated, so the dialog and its controls never get
 invalidates itself. Upstream Wine has the same code.
 
 **Fix.** winum candidate
-[`win32u-setredraw-show-repaint`](https://github.com/Harvi654/winum/tree/main/patches/candidates):
+[`win32u-setredraw-show-repaint`](https://github.com/Harvi654/winum/pull/13):
 when `update_window_state()` gives a top-level window that was not on
 screen its first surface, the window and its children are invalidated.
 Windows already on screen are unchanged. Its user32 test and the MEASURE
