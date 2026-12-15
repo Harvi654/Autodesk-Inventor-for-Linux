@@ -129,17 +129,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795713879,
-        "narHash": "sha256-QcmO/KwQzZAACfvamrrxnx9+7hhGG8AT9v+PgxNh0KQ=",
+        "lastModified": 1797346762,
+        "narHash": "sha256-ZT9KowNjUCDOALdYvs6tgQLQKu53XH/zFrfgCFZaU/Q=",
         "owner": "krokosik",
         "repo": "nix-overlayfs",
-        "rev": "cd01ba181042f6bd781cf190e63a1e1464a658fa",
+        "rev": "8cb81d3b214fa50c35805af9131302b355ca408c",
         "type": "github"
       },
       "original": {
         "owner": "krokosik",
         "repo": "nix-overlayfs",
-        "rev": "cd01ba181042f6bd781cf190e63a1e1464a658fa",
+        "rev": "8cb81d3b214fa50c35805af9131302b355ca408c",
         "type": "github"
       }
     },
@@ -210,17 +210,17 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1791254437,
-        "narHash": "sha256-qMSsgG+9tIdx282dMqGuJAUK3t6F36clM6efd0rXfes=",
+        "lastModified": 1797089183,
+        "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "b25309931cfda5f0b8805f462a29897eeae50168",
+        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "b25309931cfda5f0b8805f462a29897eeae50168",
+        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
         "type": "github"
       }
     },
@@ -235,16 +235,16 @@
     "winum": {
       "flake": false,
       "locked": {
-        "lastModified": 1795645018,
-        "narHash": "sha256-ZSCt0bLg6SAITPkhYnjI6EiS5WIv72Iu7Q5GyNlLWnE=",
+        "lastModified": 1796266442,
+        "narHash": "sha256-4SaqCAJzue69Nu/PE4gB7I4ZLc3DgI5KndT2aDvhM2s=",
         "owner": "Harvi654",
         "repo": "winum",
-        "rev": "ec9fd62ed2128e0584f3efed4c83a7211af84407",
+        "rev": "b66020b68206b70e26021f053b10b9e5bdf39e47",
         "type": "github"
       },
       "original": {
         "owner": "Harvi654",
-        "ref": "winum-11.22-3",
+        "ref": "winum-11.23-1",
         "repo": "winum",
         "type": "github"
       }
@@ -252,16 +252,16 @@
     "winum-install": {
       "flake": false,
       "locked": {
-        "lastModified": 1795645018,
-        "narHash": "sha256-ZSCt0bLg6SAITPkhYnjI6EiS5WIv72Iu7Q5GyNlLWnE=",
+        "lastModified": 1796266442,
+        "narHash": "sha256-4SaqCAJzue69Nu/PE4gB7I4ZLc3DgI5KndT2aDvhM2s=",
         "owner": "Harvi654",
         "repo": "winum",
-        "rev": "ec9fd62ed2128e0584f3efed4c83a7211af84407",
+        "rev": "b66020b68206b70e26021f053b10b9e5bdf39e47",
         "type": "github"
       },
       "original": {
         "owner": "Harvi654",
-        "ref": "winum-11.22-3",
+        "ref": "winum-11.23-1",
         "repo": "winum",
         "type": "github"
       }

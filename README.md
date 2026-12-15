@@ -487,6 +487,7 @@ inventor.url = "github:krokosik/Autodesk-Inventor-for-Nix";
 imports = [ inventor.nixosModules.default ];
 programs.autodesk-inventor = {
   enable = true;
+  acceptAutodeskTerms = true; # Autodesk's terms, below
   versions = [ "2027" ]; # and/or "2026"
 };
 ```
@@ -495,6 +496,10 @@ To pin a release, add its tag to the URL:
 `github:krokosik/Autodesk-Inventor-for-Nix/<tag>`. The module adds the menu
 entries, the `adskidmgr://` sign-in handler for all selected releases, and
 the system settings that Inventor needs (graphics, FUSE).
+`acceptAutodeskTerms = true` is your agreement to Autodesk's terms - the
+[License and Services Agreement / Terms of Use](https://www.autodesk.com/company/terms-of-use/en/general-terms)
+that Autodesk's own installer shows before installing, as the script
+installer asks; without it the module refuses to build.
 
 ### Quick start (the flake without the module)
 

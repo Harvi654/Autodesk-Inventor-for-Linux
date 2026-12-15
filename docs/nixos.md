@@ -14,8 +14,8 @@ Broader application compatibility has not been validated.
 
 The default flake target is Inventor Professional 2027 English with the 2027.2
 update and Content Center, on x86_64 Linux. Inventor 2026 English with update
-2026.4 is also available as a separate package. The runtime builds Wine 11.22 with the patches of
-[winum](https://github.com/Harvi654/winum) `winum-11.22-3` (its `patches/series`,
+2026.4 is also available as a separate package. The runtime builds Wine 11.23 with the patches of
+[winum](https://github.com/Harvi654/winum) `winum-11.23-1` (its `patches/series`,
 in order; flake input `winum`, pinned to the tag's commit). Nixpkgs, the
 nix-overlayfs fork and winum are pinned in `flake.lock`; no local checkout is required by the committed input definitions.
 The base environment has no Wine Mono (`managedRuntime = "external"`):
@@ -159,6 +159,10 @@ Create `inventor.nix` beside your system flake:
 { lib, ... }:
 {
   programs.autodesk-inventor.enable = true;
+  # Autodesk's terms (License and Services Agreement, Terms of Use), which
+  # Autodesk's installer shows before installing; nothing is installed until
+  # this is true: https://www.autodesk.com/company/terms-of-use/en/general-terms
+  programs.autodesk-inventor.acceptAutodeskTerms = true;
   # Select a version explicitly; the default [] installs nothing.
   programs.autodesk-inventor.versions = [ "2027" ];
 
@@ -183,6 +187,7 @@ For the minimal setup, `inventor.nix` can contain just:
 ```nix
 {
   programs.autodesk-inventor.enable = true;
+  programs.autodesk-inventor.acceptAutodeskTerms = true;
   programs.autodesk-inventor.versions = [ "2027" ];
 }
 ```
@@ -268,6 +273,7 @@ and does not register a browser callback. To install both releases:
 ```nix
 programs.autodesk-inventor = {
   enable = true;
+  acceptAutodeskTerms = true;
   versions = [ "2026" "2027" ];
 };
 ```
@@ -360,7 +366,7 @@ other edits in `scripts/` do not. Those inputs change often, so update them
 on purpose and in batches rather than with every commit.
 
 Wine has two inputs, both named by winum's release tag (now
-`winum-11.22-3`): `winum-install` builds the layers, and `winum` is the Wine
+`winum-11.23-1`): `winum-install` builds the layers, and `winum` is the Wine
 that runs Inventor. The Nix package does not read this repository's
 `wine/version.env` (the script installer's release). Instead, the
 `winum-pin` check verifies that each input's tag matches the release in
@@ -466,6 +472,24 @@ The hidden Xvfb desktop still stops at “Loading…” when creating a standard
 with either graphics setup. Its cause remains undetermined; the successful
 normal-desktop test establishes the supported smoke-test result. The isolated
 desktop was stopped, and the authenticated test state was preserved.
+
+### No window with a USB disk plugged in (fixed 2026-12-15)
+
+Symptom: with a USB disk plugged in, `inventor-2027` started its processes
+but never showed a window, not even the splash. Cause: Wine's mountmgr.sys
+gets the disk from udisks2 and links it in the prefix's `dosdevices`
+(`d::` -> `/dev/sda1`). That directory came only from nix-overlayfs's base
+layer in the store, so the composed prefix showed it read-only (0555);
+`symlink()` failed with EACCES and mountmgr retried for ever with its device
+lock held. Inventor opens `\??\MountPointManager` right after loading
+`FwUI.dll` and waited on that lock. Found with `WINEDEBUG=+server` (the
+trace lands in `identity.log`, because the Identity Manager starts the
+wineserver) and `strace` of the spinning `winedevice.exe` thread.
+
+Fix: nix-overlayfs's upper-layer skeleton (`8cb81d3`) creates `dosdevices`
+in the writable layer before the prefix is mounted, as it does for the
+`drive_c` directories; the existing links stay in the layer. Still open: a
+Wine bug report for the endless retry (winum).
 
 ## Fonts and small UI text
 
