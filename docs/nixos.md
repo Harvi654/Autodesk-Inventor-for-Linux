@@ -497,9 +497,13 @@ Wine's Wayland driver could not draw the WebView2 pages (Home, sign-in),
 which another process renders into Inventor's window. Wine 11.23 added
 cross-process rendering, so the contributor retested with winum-11.23-1
 through `inventor-2027-wayland` (the same installation and state, with the
-config layer naming the Wayland driver). Inventor started, but it is still
-not usable on the Wayland driver: the WebView2 window stayed blank, and
-windows got the wrong size. X11 through XWayland stays the default.
+config layer naming the Wayland driver) on Hyprland. The Home page
+(WebView2) stayed blank. A part's 3D view worked well, apart from a black
+vertical line in the middle of the view. Windows got the wrong size, which
+may come from the contributor's Hyprland window rules rather than from
+Wine; not checked yet. The Graphics driver in Application Options
+(DirectX 11 or 12) was not recorded. X11 through XWayland stays the
+default.
 To retest with a later Wine, use `nix run .#inventor-2027-wayland` or the
 module option `programs.autodesk-inventor.wineDriver = "wayland"`.
 
