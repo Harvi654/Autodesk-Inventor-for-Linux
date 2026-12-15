@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6";
     nix-overlayfs = {
-      url = "github:krokosik/nix-overlayfs/8cb81d3b214fa50c35805af9131302b355ca408c";
+      url = "github:krokosik/nix-overlayfs/6903ac8aa542a44c3d14d7194b75f65a6e0b9f9b";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # winum releases, named by their signed tags. Only patches/series and the

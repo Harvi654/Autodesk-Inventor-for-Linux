@@ -486,7 +486,7 @@ lock held. Inventor opens `\??\MountPointManager` right after loading
 trace lands in `identity.log`, because the Identity Manager starts the
 wineserver) and `strace` of the spinning `winedevice.exe` thread.
 
-Fix: nix-overlayfs's upper-layer skeleton (`8cb81d3`) creates `dosdevices`
+Fix: nix-overlayfs's upper-layer skeleton (`6903ac8`, #10) creates `dosdevices`
 in the writable layer before the prefix is mounted, as it does for the
 `drive_c` directories; the existing links stay in the layer. Still open: a
 Wine bug report for the endless retry (winum).

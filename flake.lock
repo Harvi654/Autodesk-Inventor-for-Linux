@@ -129,17 +129,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1797346762,
+        "lastModified": 1797347164,
         "narHash": "sha256-ZT9KowNjUCDOALdYvs6tgQLQKu53XH/zFrfgCFZaU/Q=",
         "owner": "krokosik",
         "repo": "nix-overlayfs",
-        "rev": "8cb81d3b214fa50c35805af9131302b355ca408c",
+        "rev": "6903ac8aa542a44c3d14d7194b75f65a6e0b9f9b",
         "type": "github"
       },
       "original": {
         "owner": "krokosik",
         "repo": "nix-overlayfs",
-        "rev": "8cb81d3b214fa50c35805af9131302b355ca408c",
+        "rev": "6903ac8aa542a44c3d14d7194b75f65a6e0b9f9b",
         "type": "github"
       }
     },
