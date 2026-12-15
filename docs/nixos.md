@@ -491,6 +491,18 @@ in the writable layer before the prefix is mounted, as it does for the
 `drive_c` directories; the existing links stay in the layer. Still open: a
 Wine bug report for the endless retry (winum).
 
+### Native Wayland (retested 2026-12-15)
+
+Wine's Wayland driver could not draw the WebView2 pages (Home, sign-in),
+which another process renders into Inventor's window. Wine 11.23 added
+cross-process rendering, so the contributor retested with winum-11.23-1
+through `inventor-2027-wayland` (the same installation and state, with the
+config layer naming the Wayland driver). Inventor started, but it is still
+not usable on the Wayland driver: the WebView2 window stayed blank, and
+windows got the wrong size. X11 through XWayland stays the default.
+To retest with a later Wine, use `nix run .#inventor-2027-wayland` or the
+module option `programs.autodesk-inventor.wineDriver = "wayland"`.
+
 ## Fonts and small UI text
 
 Small UI text such as the status bar and system menus uses Tahoma. Since
