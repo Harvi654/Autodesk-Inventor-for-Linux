@@ -142,6 +142,9 @@
         inherit wine;
         inventor-2026 = inventor2026;
         inventor-2027 = inventor2027;
+        # Wine's native Wayland driver instead of X11 through XWayland
+        # (experimental; same installation and writable state).
+        inventor-2027-wayland = inventor2027.withArgs { wineDriver = "wayland"; };
         inventor-2026-media = mediaSources2026.media;
         inventor-2027-media = mediaSources2027.media;
         default = inventor2027;
@@ -152,6 +155,11 @@
           type = "app";
           program = "${inventor2027}/bin/inventor-2027";
           meta.description = "Autodesk Inventor Professional 2027.2";
+        };
+        inventor-2027-wayland = {
+          type = "app";
+          program = "${self.packages.${system}.inventor-2027-wayland}/bin/inventor-2027";
+          meta.description = "Autodesk Inventor Professional 2027.2 on Wine's Wayland driver (experimental)";
         };
         inventor-2026 = {
           type = "app";

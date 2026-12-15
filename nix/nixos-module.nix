@@ -28,7 +28,13 @@ let
     let
       package = configuredPackageFor year;
     in
-    if package ? withArgs then package.withArgs { registerHostUrlHandlers = false; } else package;
+    if package ? withArgs then
+      package.withArgs (
+        { registerHostUrlHandlers = false; }
+        // lib.optionalAttrs (cfg.wineDriver != "x11") { inherit (cfg) wineDriver; }
+      )
+    else
+      package;
   desktopNameFor = year: if year == "2026" then "autodesk-inventor" else "autodesk-inventor-${year}";
   # adskidmgr:// is one scheme for all releases; see nix/url-dispatcher.nix.
   urlHandler =
@@ -109,6 +115,19 @@ in
         which Autodesk's own installer shows before installing. The script
         installer asks the same once per prefix (--accept-autodesk-terms);
         the module installs nothing until this is true.
+      '';
+    };
+    wineDriver = lib.mkOption {
+      type = lib.types.enum [
+        "x11"
+        "wayland"
+      ];
+      default = "x11";
+      description = ''
+        Wine's display driver: "x11" (X11, through XWayland on a Wayland
+        desktop; the supported path) or "wayland" (Wine's native Wayland
+        driver; experimental, needs a Wayland session). Both use the same
+        installation and the same writable state per release.
       '';
     };
     versions = lib.mkOption {
