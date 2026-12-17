@@ -759,7 +759,8 @@ class Installer:
                 return True
         q = QUIRKS.get(quirk_key(s))
         if q and rc in q[0] and glob.glob(self.unix(q[1])):
-            self.log("        known Wine quirk for %s, files are installed - finishing it" % s["name"])
+            self.log("        known Wine quirk for %s, files are installed - finishing it"
+                     % (s.get("display") or s["name"]))
             return getattr(self, q[2])() if len(q) > 2 else True
         return False
 
@@ -1343,7 +1344,9 @@ class Installer:
             self.log("\nStopped at the .NET Framework 4.8 step. Fix it and rerun the same command to continue "
                      "(or --no-dotnet48 to leave it out).")
             sys.exit(1)
-        if kind != "update":
+        # Inventor.exe /install 0: only where Inventor is the product (an
+        # AutoCAD or Revit prefix has no Inventor.exe to register)
+        if kind != "update" and (os.environ.get("INV_PRODUCT") or "inventor") == "inventor":
             self.register_inventor()
         self.log("\nAll steps finished.")
 

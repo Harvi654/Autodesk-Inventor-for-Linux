@@ -113,7 +113,7 @@ cfg_isolation() {
         wine_stop
         sandbox_fs
         ok "drives: $(cd "$WINEPREFIX/dosdevices" && ls -d ?: 2>/dev/null | while read -r d; do printf '%s->%s ' "$d" "$(readlink "$d")"; done)"
-        info "your Inventor files go to: ${INV_DATA_DIR:-<none, set INV_DATA_DIR>} (D:)"
+        info "your files go to: ${INV_DATA_DIR:-<none, set INV_DATA_DIR>} (D:)"
     else
         [ -n "$INV_DATA_DIR" ] && { mkdir -p "$INV_DATA_DIR"; ln -sfn "$INV_DATA_DIR" "$WINEPREFIX/dosdevices/d:"; }
         info "sandbox disabled - Wine defaults (Z: = /)"

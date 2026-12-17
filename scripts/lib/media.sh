@@ -40,13 +40,16 @@ image_updates() {   # IMAGE -> paths (none when the image carries no update)
 # The updates of IMAGE still to install, unpacked: one also given on the
 # command line (the same download in DLGROUPS, or its unpacked image in
 # UPDATES, both set by install.sh) is left out, so it is not installed twice.
+# The product's short name for messages (common.sh sets INV_PRODUCT_NAME).
+_media_product() { local n="${INV_PRODUCT_NAME:-Autodesk Inventor}"; printf '%s' "${n#Autodesk }"; }
+
 image_updates_to_add() {   # IMAGE -> unpacked update images
     local f img u given
     while IFS= read -r f; do
         if [ -n "${DLGROUPS[$(download_group "$f")]+x}" ]; then continue; fi
         img="$(unpack "$f")"
         if [ -z "$img" ]; then
-            warn "skipped (not an Inventor update): ${f#"$1"/}"
+            warn "skipped (not an update of $(_media_product)): ${f#"$1"/}"
             continue
         fi
         given=0
