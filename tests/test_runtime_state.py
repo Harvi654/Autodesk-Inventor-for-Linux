@@ -12,6 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "nix/launch-state.sh"
 SERVICES = ROOT / "nix/launch-services.sh"
+LICENSING_WAIT = ROOT / "scripts/lib/licensing.py"
 
 
 class RuntimeState(unittest.TestCase):
@@ -26,6 +27,8 @@ class RuntimeState(unittest.TestCase):
             "INVENTOR_WINE_DRIVER": "x11",
             "INVENTOR_YEAR": "2026",
             "USER": pwd.getpwuid(os.getuid()).pw_name,
+            # Set by nix/inventor.nix before launch-services.sh.
+            "inventor_licensing_wait": str(LICENSING_WAIT),
         }
 
     def run_script(self, script):
@@ -138,6 +141,52 @@ class RuntimeState(unittest.TestCase):
         calls = log.read_text() if log.exists() else ""
         self.assertNotIn("reg add", calls)
         self.assertNotIn("reg delete", calls)
+
+    def prepare_licensing_launch(self, wine_body):
+        year = "2027"
+        self.env["INVENTOR_YEAR"] = year
+        prefix = Path(self.env["WINEPREFIX"])
+        service = prefix / "drive_c/ProgramData/Autodesk/AdskLicensingService"
+        service.mkdir(parents=True)
+        (service / "AdskLicensingService.sds").write_bytes(b"state")
+        (prefix / ("drive_c/Program Files (x86)/Common Files/"
+                   "Autodesk Shared/AdskLicensing/1.0")).mkdir(parents=True)
+        profile = prefix / "drive_c/users" / self.env["USER"] / (
+            f"AppData/Roaming/Autodesk/Inventor {year}/RealDWGSettings.xml")
+        profile.parent.mkdir(parents=True)
+        profile.write_text("settings")
+        mock_bin = self.root / "bin"
+        mock_bin.mkdir()
+        (mock_bin / "wine").write_text(f"#!{shutil.which('bash')}\n{wine_body}\n")
+        (mock_bin / "sleep").write_text(f"#!{shutil.which('bash')}\nexit 0\n")
+        for name in ["wine", "sleep"]:
+            (mock_bin / name).chmod(0o755)
+        self.env["PATH"] = str(mock_bin) + os.pathsep + self.env["PATH"]
+        return service / "AdskLicensingService.data"
+
+    def test_launcher_waits_for_licensing_service(self):
+        # The Licensing Service announces its address in its .data file; the
+        # launcher goes on once something answers there, not after a pause.
+        import socket
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        self.addCleanup(listener.close)
+        port = listener.getsockname()[1]
+        data = self.prepare_licensing_launch(
+            'case "$1" in *AdskLicensingService.exe) '
+            f'printf \'{{"Addr":"127.0.0.1:{port}"}}\' > "$WINEPREFIX/drive_c/ProgramData/Autodesk/AdskLicensingService/AdskLicensingService.data"; '
+            'exec python3 -c "import time; time.sleep(30)" ;; esac; exit 0')
+        out = self.run_script(f'. "{STATE}"; . "{SERVICES}"; kill "$!" 2>/dev/null; true')
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("Licensing Service answering", out.stdout)
+        self.assertTrue(data.exists())
+
+    def test_launcher_goes_on_when_licensing_service_exits(self):
+        self.prepare_licensing_launch("exit 0")
+        out = self.run_script(f'. "{STATE}"; . "{SERVICES}"')
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("did not answer", out.stderr)
 
 if __name__ == "__main__":
     unittest.main()

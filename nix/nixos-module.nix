@@ -28,7 +28,13 @@ let
     let
       package = configuredPackageFor year;
     in
-    if package ? withArgs then package.withArgs { registerHostUrlHandlers = false; } else package;
+    if package ? withArgs then
+      package.withArgs (
+        { registerHostUrlHandlers = false; }
+        // lib.optionalAttrs (cfg.wineDriver != "x11") { inherit (cfg) wineDriver; }
+      )
+    else
+      package;
   desktopNameFor = year: if year == "2026" then "autodesk-inventor" else "autodesk-inventor-${year}";
   # adskidmgr:// is one scheme for all releases; see nix/url-dispatcher.nix.
   urlHandler =
@@ -100,6 +106,30 @@ in
       description = "At the start of each graphical session, warn (in the journal and with a desktop notification) about desktop entries in the user's ~/.local/share/applications that hide the module's Inventor entries or start an old launcher. Nothing is changed or removed.";
     };
     enable = lib.mkEnableOption "Autodesk Inventor through Wine and nix-overlayfs";
+    acceptAutodeskTerms = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Agree to Autodesk's terms - the License and Services Agreement and the
+        Terms of Use (https://www.autodesk.com/company/terms-of-use/en/general-terms),
+        which Autodesk's own installer shows before installing. The script
+        installer asks the same once per prefix (--accept-autodesk-terms);
+        the module installs nothing until this is true.
+      '';
+    };
+    wineDriver = lib.mkOption {
+      type = lib.types.enum [
+        "x11"
+        "wayland"
+      ];
+      default = "x11";
+      description = ''
+        Wine's display driver: "x11" (X11, through XWayland on a Wayland
+        desktop; the supported path) or "wayland" (Wine's native Wayland
+        driver; experimental, needs a Wayland session). Both use the same
+        installation and the same writable state per release.
+      '';
+    };
     versions = lib.mkOption {
       type = lib.types.listOf (
         lib.types.enum [
@@ -132,6 +162,16 @@ in
         {
           assertion = lib.unique cfg.versions == cfg.versions;
           message = "programs.autodesk-inventor.versions must not contain duplicate releases.";
+        }
+        {
+          assertion = cfg.acceptAutodeskTerms;
+          message = ''
+            Autodesk Inventor is installed under Autodesk's terms - the License and
+            Services Agreement and the Terms of Use, which Autodesk's own installer
+            shows before installing:
+              https://www.autodesk.com/company/terms-of-use/en/general-terms
+            Read them and set programs.autodesk-inventor.acceptAutodeskTerms = true;
+          '';
         }
         {
           assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
