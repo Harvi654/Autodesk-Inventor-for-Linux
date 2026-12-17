@@ -90,9 +90,17 @@ collect() {
     fi
     # the prefix migrations the launcher runs before the program (a failed
     # step stops the start with "Updating the ... prefix failed")
+    # The launcher writes a block at every start; blocks that only say "up to
+    # date" are left out, so a failed step is not pushed out by later starts.
     if [ -f "$LOGDIR/setup-wine.log" ]; then
         section "Log: $LOGDIR/setup-wine.log (prefix setup and migrations, last 60 lines)"
-        tail -n 60 "$LOGDIR/setup-wine.log"
+        awk '
+            function flush() { if (blk != "" && !(lines == 1 && utd)) printf "%s", blk; blk = ""; lines = 0; utd = 0 }
+            /^=== .* prefix migrations / { flush(); blk = $0 "\n"; inblk = 1; next }
+            !inblk { print; next }
+            { blk = blk $0 "\n"; lines++; if ($0 ~ /is up to date - nothing to do/) utd = 1 }
+            END { flush() }
+        ' "$LOGDIR/setup-wine.log" | tail -n 60
     fi
 }
 

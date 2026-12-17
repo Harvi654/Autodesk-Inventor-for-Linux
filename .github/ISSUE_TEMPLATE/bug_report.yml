@@ -18,10 +18,17 @@ body:
     id: rules
     attributes:
       label: Before you open this issue
+      description: |
+        A clean stop of the prefix's Wine (2027 shown; use your release's
+        prefix). `wineserver` needs `WINEPREFIX`, otherwise it stops `~/.wine`:
+        ```bash
+        export WINEPREFIX="$HOME/.wine-inventor2027"
+        "$(ls -d ~/.local/share/inventor-on-linux/winum-*/bin | sort -V | tail -1)/wineserver" -k
+        ```
       options:
         - label: I use this project's installer and its own Wine (winum), not a system or other Wine.
           required: true
-        - label: I tried once more after a clean stop (`~/.local/share/inventor-on-linux/winum-*/bin/wineserver -k`, then start again).
+        - label: I tried once more after a clean stop of the prefix's Wine (the commands above), then started again.
           required: true
         - label: I will answer follow-up questions within 14 days, or the issue may be closed.
           required: true
