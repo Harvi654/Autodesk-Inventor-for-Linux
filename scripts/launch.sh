@@ -208,13 +208,17 @@ source "$COMMON_DIR/migrations.sh"
 # Inventor is not running (checked above); services left from an earlier
 # session would count as a busy prefix
 wine_stop
-mig_rc=0; run_migrations || mig_rc=$?
+# Started from the menu, the terminal output is lost: keep the steps' messages
+# in setup-wine.log too, which the notification and report.sh point to.
+mkdir -p "$LOGDIR"
+echo "=== $(date '+%F %T') prefix migrations ($P_NAME $INV_YEAR, $WINEPREFIX)" >> "$LOGDIR/setup-wine.log"
+mig_rc=0; run_migrations 2>&1 | tee -a "$LOGDIR/setup-wine.log" || mig_rc=${PIPESTATUS[0]}
 if [ "$mig_rc" -eq "$MIG_LOCKED" ]; then
     notify "$P_NAME's prefix is being updated in another window - start $P_NAME again when it has finished"
     exit 1
 elif [ "$mig_rc" -ne 0 ]; then
     err "updating the prefix stopped - it is as it was before the failed step; see above and $LOGDIR/setup-wine.log"
-    notify "Updating the $P_NAME prefix failed - see the terminal or logs/setup-wine.log"
+    notify "Updating the $P_NAME prefix failed - see $LOGDIR/setup-wine.log"
     exit 1
 fi
 [ "$INV_PRODUCT" != inventor ] || dotnet48_notice_once

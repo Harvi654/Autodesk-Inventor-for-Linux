@@ -88,6 +88,12 @@ collect() {
         section "Log: errors and crashes (whole file)"
         grep -nE 'X Error|Unhandled exception|page fault|wine: |backtrace|FailFast|err:seh|Assertion|fatal' "$log" | tail -40
     fi
+    # the prefix migrations the launcher runs before the program (a failed
+    # step stops the start with "Updating the ... prefix failed")
+    if [ -f "$LOGDIR/setup-wine.log" ]; then
+        section "Log: $LOGDIR/setup-wine.log (prefix setup and migrations, last 60 lines)"
+        tail -n 60 "$LOGDIR/setup-wine.log"
+    fi
 }
 
 # e-mails, bearer/OAuth tokens, long hex/base64 strings, URL query strings,
