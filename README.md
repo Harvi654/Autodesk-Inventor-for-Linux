@@ -24,6 +24,22 @@ with one command. Both releases can be installed side by side.
 
 </div>
 
+> [!IMPORTANT]
+> <div align="justify">
+>
+> **What I am working on now (2026-12-19):**
+>
+> - **Wayland support** for both AutoCAD and Inventor.
+> - **The open pull requests:** I will review, test and merge them. They
+>   are not forgotten - thank you for your patience.
+>
+> The new way of installing (Create Installer) can still have bugs. They
+> are being fixed, or will be when their turn comes: I would rather do
+> one thing at a time and do it properly than many things at once. Sorry
+> for any bugs or failures in the meantime - please keep reporting them.
+>
+> </div>
+
 > [!NOTE]
 > <div align="justify">
 >
@@ -158,10 +174,10 @@ starting point; under Wine they are the same or a little higher:
 
 ## Installation
 
-In short: download one file from Autodesk (step 1), get this project
-(step 2), run the installer (step 3), start Inventor (step 5). Step 1 is
-the only one in a browser; everything else is a command in a terminal or
-the graphical installer.
+In short: download one file from Autodesk (step 1), install (step 2),
+start Inventor (step 3). Step 1 is the only one in a browser; everything
+else is a command in a terminal or the graphical installer. On Hyprland,
+add the [window rules](#hyprland-window-rules) once as well.
 
 ### 1. Download Inventor from Autodesk (Create Installer)
 
@@ -215,7 +231,7 @@ the image is needed only for a repair; you can delete it.
   `~/.wine-inventor2026`, 2027 to `~/.wine-inventor2027`; both can be
   installed side by side.
 - **Later updates** (e.g. 2027.3): download Inventor again the same way -
-  the new file carries the update - and run step 3 with it; or give
+  the new file carries the update - and run step 2 with it; or give
   Autodesk's update download `Inventor_2027.3_Update.exe` to the
   installer.
 
@@ -244,10 +260,10 @@ the image is needed only for a repair; you can delete it.
 
 </details>
 
-### 2. and 3. The easy way: one command
+### 2. Install
 
-With the Create Installer from step 1 in your Downloads folder, run this in
-a terminal:
+**The easy way: one command.** With the Create Installer from step 1 in
+your Downloads folder, run this in a terminal:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Harvi654/Autodesk-Inventor-for-Linux/main/get.sh)
@@ -258,11 +274,11 @@ It installs `git` if needed, downloads this project into `~/inventor-on-linux`
 installer, which finds the download, shows every phase with a progress bar
 and asks for your password in a window. [`get.sh`](get.sh) is short - read
 it first if you like. Later, **Inventor on Linux - Setup** in your app menu
-repairs or updates the installation. Then go on with step 4 or 5.
+repairs or updates the installation. Then go on with [step 3](#3-start).
 
-Or step by step in a terminal - steps 2 and 3:
+**Or step by step in a terminal** (2a-2c):
 
-### 2. Get this project
+**2a. Get this project:**
 
 ```bash
 git clone https://github.com/Harvi654/Autodesk-Inventor-for-Linux.git ~/inventor-on-linux
@@ -272,9 +288,7 @@ git clone https://github.com/Harvi654/Autodesk-Inventor-for-Linux.git ~/inventor
 cd ~/inventor-on-linux
 ```
 
-### 3. Install
-
-**3a. Inventor** - give the installer the file from step 1:
+**2b. Run the installer** - give it the file from step 1:
 
 ```bash
 bash scripts/install.sh ~/Downloads/Create_Installer_INVPROSA_2027_2_English_WIN64.exe
@@ -305,7 +319,7 @@ that Autodesk's own installer shows on Windows - once per prefix (type `yes`
 and press Enter; `--accept-autodesk-terms` for unattended runs; the
 graphical installer has a tick box).
 
-**3b. If it stops:** fix what it reports and run the **same command
+**2c. If it stops:** fix what it reports and run the **same command
 again** - finished steps are skipped and a stopped download goes on. The
 log is in `~/inventor-on-linux/logs/install-*.log`.
 
@@ -317,7 +331,7 @@ the rest. The default plan skips Autodesk Access and the ODIS installer,
 including their alternate package names. For a product image, `--with NAME`
 in `scripts/install-from-image.py` includes the named package.
 
-**Or with a window:**
+**Or with a window** (after 2a):
 
 ```bash
 bash scripts/install-gui.sh
@@ -340,18 +354,7 @@ files, but shows their icons only with access to them - the installer
 prints the command:
 `flatpak override --user --filesystem=xdg-data/mime:ro --filesystem=xdg-data/icons:ro org.kde.dolphin`.
 
-### 4. Hyprland only: window rules
-
-On other desktops skip this step. Add to `~/.config/hypr/hyprland.conf`:
-
-```
-source = ~/inventor-on-linux/config/hyprland-inventor.conf
-```
-
-With a Lua config (`hyprland.lua`, Hyprland 0.55+) copy the contents of
-`config/hyprland-inventor.lua` into it instead. Then `hyprctl reload`.
-
-### 5. Start
+### 3. Start
 
 Start **Autodesk Inventor 2027** (or 2026) from your app launcher - each
 installed release has its own entry; `.ipt`/`.iam`/... open in the newest one,
@@ -382,6 +385,18 @@ grep -hE "Creating device" -A1 ~/inventor-on-linux/logs/inventor-*.log | tail -2
 
 If it is the integrated one, add part of the name of the GPU you want to
 `~/inventor-on-linux/config.env`, e.g. `INV_GPU="GTX 1050"`.
+
+### Hyprland window rules
+
+Only on Hyprland; other desktops need nothing here. Do this once, before
+or after installing. Add to `~/.config/hypr/hyprland.conf`:
+
+```
+source = ~/inventor-on-linux/config/hyprland-inventor.conf
+```
+
+With a Lua config (`hyprland.lua`, Hyprland 0.55+) copy the contents of
+`config/hyprland-inventor.lua` into it instead. Then `hyprctl reload`.
 
 ### Keeping it working
 
@@ -675,6 +690,8 @@ How issues are handled (this is a hobby project, maintained in spare time):
 - Questions that are not bugs go to
   [Discussions](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/discussions).
 
+Want to do more than report? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Please report problems **here, not to WineHQ**: this project runs Wine with
 its own patches, and Wine's bug tracker only takes reports from unmodified
 Wine. Fixes that belong in Wine are sent there by this project.
@@ -692,27 +709,87 @@ The scripts are provided as they are, without warranty of any kind.
 
 ## About this project
 
-This is a hobby project, made out of enthusiasm - I am a fan of Linux and of
-the Wine project, and I wanted to use Inventor on Linux without a virtual
-machine. Nobody pays for it and it is not connected to any company.
+The goal is a dependable way to run Autodesk Inventor on a Linux
+workstation, installed from Autodesk's own download and licensed exactly
+as on Windows, without a virtual machine. The project is independent and
+community-maintained; it is not connected to Autodesk or to any other
+company. It started as a hobby - out of enthusiasm for Linux and for the
+Wine project - and it is still maintained in spare time.
 
-It is only possible thanks to the people who build, for free and in the open,
-what it stands on: **Wine**, **DXVK** and **vkd3d-proton** first of all, and Mesa / the Vulkan
-drivers, Arch Linux, Hyprland and KDE. And thanks to **AI** - most of the code
-and the Wine patches were worked out together with Claude (Anthropic), which
-made a project like this doable for one person in their free time.
+It is run as an engineering project, not as a collection of tweaks:
 
-Thank you all.
+- problems are fixed where they are caused - in Wine, through
+  [winum](https://github.com/Harvi654/winum) - rather than worked around
+  in the installer;
+- every Wine fix comes with a test whose expected values were measured on
+  real Windows 10 (where Windows has a counterpart), passes a cross review
+  by a second reviewer, and is checked against Wine's existing tests and
+  in the program that needed it before it goes into a release;
+- the installation is compared file by file with what Autodesk's installer
+  gives on Windows, and every change to an installed prefix is a numbered
+  migration, so existing installations get it too;
+- every finding is written down with the commands that reproduce it, so
+  that others - and Wine's developers - can follow and check it
+  ([docs/arch-hyprland.md](docs/arch-hyprland.md)).
+
+Want to help - test on your hardware, compare with Windows, improve the
+documentation or work on fixes? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-This project started as a fork of
+### Contributors
+
+Thank you to the people who have put their time into this project:
+
+- **[@krokosik](https://github.com/krokosik)** - the NixOS flake and
+  module and the Nix package with its own releases
+  ([Autodesk-Inventor-for-Nix](https://github.com/krokosik/Autodesk-Inventor-for-Nix));
+  Import CAD into an assembly and its Property Mapping in Inventor 2027
+  ([#10](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/10)),
+  with .NET Framework 4.8 for the Nix package and an installer step that
+  no longer hangs on a helper that does not exit; the sign-in callback
+  going to the right release when 2026 and 2027 are both installed; the
+  installer's test suite running in CI; and the investigation of native
+  Wayland.
+- **[@Lukas10999](https://github.com/Lukas10999)** - the Autodesk Vault
+  Basic 2027 client: starting Vault Explorer, its drawing above 96 DPI
+  (migration 0012), its menu entry, the launcher keeping the prefix while
+  Inventor or Vault still runs, and its documentation.
+
+This project began as a fork of
 [cakelesscoder/inventor-on-linux](https://github.com/cakelesscoder/inventor-on-linux),
 which first got Inventor 2026 running under Wine and found the
-`Win32_TimeZone` fix (now winum's `wbemprox-timezone.patch`).
+`Win32_TimeZone` fix (now winum's `wbemprox-timezone.patch`). Thanks also
+to everyone who tested on their own machines and reported what worked and
+what did not.
 
-Most of the code and the Wine patches in this fork were written with the help
-of AI (Claude, by Anthropic) and tested by people on real machines.
+### The software it stands on
+
+This project stands on the work of the people who build, in the open,
+what Inventor runs on here:
+
+- **[Wine](https://www.winehq.org/)** - the Wine project and its many
+  contributors since 1993, led by Alexandre Julliard. **CodeWeavers** is
+  Wine's principal corporate sponsor: it employs Wine's maintainer and
+  many of its developers, contributes about two thirds of Wine's commits
+  (by its own count), and hosts WineHQ.
+- **[DXVK](https://github.com/doitsujin/dxvk)** (Direct3D 8-11 on Vulkan)
+  - created by Philip Rebohle and developed with its contributors;
+  sponsored by **Valve** for Proton since 2018.
+- **[vkd3d](https://gitlab.winehq.org/wine/vkd3d)** (Direct3D 12 on
+  Vulkan, part of the Wine project) - started by the late Józef Kucia and
+  maintained by Henri Verbeet, both of CodeWeavers, with the Wine
+  community.
+- **[vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton)** -
+  a fork of vkd3d by Hans-Kristian Arntzen, Philip Rebohle and its
+  contributors, developed as the Direct3D 12 implementation of **Valve**'s
+  Proton.
+- **[Mesa](https://mesa3d.org/)** and its Vulkan drivers, Arch Linux, and
+  the Linux desktops it was tested on (Hyprland, KDE Plasma, GNOME).
+
+Most of the code, the Wine patches and the documentation were written
+with the help of AI assistants (Claude by Anthropic, Codex by OpenAI) and
+tested by people on real machines.
 
 ## License
 
