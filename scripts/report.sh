@@ -39,7 +39,7 @@ collect() {
         if grep -qs "hyprland-inventor" "${XDG_CONFIG_HOME:-$HOME/.config}"/hypr/*; then
             echo "window rules: in the Hyprland config"
         else
-            echo "window rules: NOT found in ~/.config/hypr (see README, step 4)"
+            echo "window rules: NOT found in ~/.config/hypr (see README, "Hyprland window rules")"
         fi
     fi
     if [ -e /dev/ntsync ]; then echo "ntsync:       yes"; else echo "ntsync:       no (/dev/ntsync missing)"; fi
