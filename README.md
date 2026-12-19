@@ -24,6 +24,22 @@ with one command. Both releases can be installed side by side.
 
 </div>
 
+> [!IMPORTANT]
+> <div align="justify">
+>
+> **What I am working on now (2026-12-19):**
+>
+> - **Wayland support** for both AutoCAD and Inventor.
+> - **The open pull requests:** I will review, test and merge them. They
+>   are not forgotten - thank you for your patience.
+>
+> The new way of installing (Create Installer) can still have bugs. They
+> are being fixed, or will be when their turn comes: I would rather do
+> one thing at a time and do it properly than many things at once. Sorry
+> for any bugs or failures in the meantime - please keep reporting them.
+>
+> </div>
+
 > [!NOTE]
 > <div align="justify">
 >
