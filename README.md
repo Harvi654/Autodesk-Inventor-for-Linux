@@ -723,29 +723,29 @@ documentation or work on fixes? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Contributors
 
-Thank you to everyone who has put their time into this project:
+Thank you to the people who have put their time into this project:
 
-- **[@cakelesscoder](https://github.com/cakelesscoder)** - this project
-  began as a fork of
-  [cakelesscoder/inventor-on-linux](https://github.com/cakelesscoder/inventor-on-linux),
-  which first got Inventor 2026 running under Wine and found the
-  `Win32_TimeZone` fix (now winum's `wbemprox-timezone.patch`).
-- **[@krokosik](https://github.com/krokosik)** - the NixOS flake and module
-  and the Nix package with its own releases
-  ([Autodesk-Inventor-for-Nix](https://github.com/krokosik/Autodesk-Inventor-for-Nix)),
-  the installer's test suite running in CI, first steps towards native
-  Wayland, and early work on GPU ray tracing.
+- **[@krokosik](https://github.com/krokosik)** - the NixOS flake and
+  module and the Nix package with its own releases
+  ([Autodesk-Inventor-for-Nix](https://github.com/krokosik/Autodesk-Inventor-for-Nix));
+  Import CAD into an assembly and its Property Mapping in Inventor 2027
+  ([#10](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/10)),
+  with .NET Framework 4.8 for the Nix package and an installer step that
+  no longer hangs on a helper that does not exit; the sign-in callback
+  going to the right release when 2026 and 2027 are both installed; the
+  installer's test suite running in CI; and the investigation of native
+  Wayland.
 - **[@Lukas10999](https://github.com/Lukas10999)** - the Autodesk Vault
-  Basic 2027 client: starting Vault Explorer, its drawing above 96 DPI, its
-  menu entry and documentation; work on DWG TrueView and 3D mice
-  (SpaceMouse) is in review.
-- **[@Gewuerzgurke8](https://github.com/Gewuerzgurke8)** - openSUSE support
-  and language selection (in review).
-- **[@Milliedog121](https://github.com/Milliedog121)** - findings on
-  dialogs and characters drawn wrongly (in review).
-- Everyone who tested on their own machines and reported what worked and
-  what did not, in issues and discussions - those reports decide what gets
-  fixed next.
+  Basic 2027 client: starting Vault Explorer, its drawing above 96 DPI
+  (migration 0012), its menu entry, the launcher keeping the prefix while
+  Inventor or Vault still runs, and its documentation.
+
+This project began as a fork of
+[cakelesscoder/inventor-on-linux](https://github.com/cakelesscoder/inventor-on-linux),
+which first got Inventor 2026 running under Wine and found the
+`Win32_TimeZone` fix (now winum's `wbemprox-timezone.patch`). Thanks also
+to everyone who tested on their own machines and reported what worked and
+what did not.
 
 ### The software it stands on
 
