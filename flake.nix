@@ -2,9 +2,9 @@
   description = "Declarative Autodesk Inventor 2026 and 2027 environment for NixOS";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/b25309931cfda5f0b8805f462a29897eeae50168";
+    nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6";
     nix-overlayfs = {
-      url = "github:krokosik/nix-overlayfs/cd01ba181042f6bd781cf190e63a1e1464a658fa";
+      url = "github:krokosik/nix-overlayfs/6903ac8aa542a44c3d14d7194b75f65a6e0b9f9b";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # winum releases, named by their signed tags. Only patches/series and the
@@ -16,11 +16,11 @@
     #   To test candidates from a winum checkout, use `--override-input winum
     #   path:/path/to/winum` (this rebuilds only the launch Wine and the launcher).
     winum-install = {
-      url = "github:Harvi654/winum/winum-11.22-3";
+      url = "github:Harvi654/winum/winum-11.23-1";
       flake = false;
     };
     winum = {
-      url = "github:Harvi654/winum/winum-11.22-3";
+      url = "github:Harvi654/winum/winum-11.23-1";
       flake = false;
     };
   };
@@ -142,6 +142,9 @@
         inherit wine;
         inventor-2026 = inventor2026;
         inventor-2027 = inventor2027;
+        # Wine's native Wayland driver instead of X11 through XWayland
+        # (experimental; same installation and writable state).
+        inventor-2027-wayland = inventor2027.withArgs { wineDriver = "wayland"; };
         inventor-2026-media = mediaSources2026.media;
         inventor-2027-media = mediaSources2027.media;
         default = inventor2027;
@@ -152,6 +155,11 @@
           type = "app";
           program = "${inventor2027}/bin/inventor-2027";
           meta.description = "Autodesk Inventor Professional 2027.2";
+        };
+        inventor-2027-wayland = {
+          type = "app";
+          program = "${self.packages.${system}.inventor-2027-wayland}/bin/inventor-2027";
+          meta.description = "Autodesk Inventor Professional 2027.2 on Wine's Wayland driver (experimental)";
         };
         inventor-2026 = {
           type = "app";
@@ -321,10 +329,11 @@
               ];
             }
             ''
-              mkdir -p tests nix
+              mkdir -p tests nix scripts/lib
               cp ${./tests/test_runtime_state.py} tests/test_runtime_state.py
               cp ${./nix/launch-state.sh} nix/launch-state.sh
               cp ${./nix/launch-services.sh} nix/launch-services.sh
+              cp ${./scripts/lib/licensing.py} scripts/lib/licensing.py
               python3 tests/test_runtime_state.py
               touch "$out"
             '';
@@ -590,6 +599,7 @@
                     system.stateVersion = "26.05";
                     programs.autodesk-inventor = {
                       enable = true;
+                      acceptAutodeskTerms = true;
                       versions = [
                         "2026"
                         "2027"
