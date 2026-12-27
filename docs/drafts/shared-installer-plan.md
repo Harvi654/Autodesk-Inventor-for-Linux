@@ -3,7 +3,7 @@
 The installer in this repository (`install-from-image.py`, `odis.py`, the
 migration runner, the prefix setup) installs Inventor as Autodesk's own
 installer does on Windows (`docs/installer-completeness-review.md`).
-AutoCAD 2027 already installs with it (Autodesk-AutoCAD-for-Linux,
+AutoCAD 2027 already installs with it (Autodesk-AutoCAD-on-Linux,
 `docs/autocad-experiment-2026-11.md`, 2026-11-17) and Revit is next. This
 plan keeps one installer instead of a copy per product, and adds the checks
 that stop a change for one product, or one release, from breaking another.
