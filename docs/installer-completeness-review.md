@@ -22,7 +22,7 @@ test and L1).
 
 The installer replaces ODIS, so whatever ODIS does that the installer does
 not imitate is missing, silently. AutoCAD 2027 showed it (see
-Autodesk-AutoCAD-for-Linux, `docs/autocad-experiment-2026-11.md`): the
+Autodesk-AutoCAD-on-Linux, `docs/autocad-experiment-2026-11.md`): the
 "ACAD Private" MSI landed in `C:\Program Files\` because its target is
 `%ACAD_INSTALL_PATH%`, which only ODIS fills in, and AutoCAD then refused to
 license. Revit 2027 showed two more (MSI property values with a space fail
@@ -60,7 +60,7 @@ Known places where the installer drops something today:
    services, ODIS's `Install.log`; optionally a Process Monitor capture of
    the first start.
 3. **Compare** with a fresh prefix from the installer (same image, same
-   options). Tools from Autodesk-AutoCAD-for-Linux (`regdiff.py`: key and
+   options). Tools from Autodesk-AutoCAD-on-Linux (`regdiff.py`: key and
    value names only; `pml-vs-prefix.py`) plus a file-list diff. Sort every
    difference into: needed (fix), intentionally skipped (document why),
    Windows-only (no counterpart under Wine).

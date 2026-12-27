@@ -3,7 +3,7 @@
 Status: phases 1-3 implemented (2026-11-11, `scripts/lib/migrations.sh`,
 `scripts/lib/migrations/README.md`); phase 4 proposed below; phase 5 open.
 For Autodesk-Inventor-for-Linux first, then the same library in
-Solidworks-for-Linux.
+Solidworks-on-Linux.
 
 What the implementation does differently from the plan below:
 - Phase 1 moved `finish-install.sh`'s whole setup into one step (0001),
@@ -79,7 +79,7 @@ by reinstalling.
 | 2 | GUI update and launcher run migrations, with backups and rollback | from here on every change arrives by itself |
 | 3 | First real migrations: winum runtime, native concrt140, vkd3d-proton with the ray payload fix, optional GPU ray tracing | first update without reinstalling |
 | 4 | Optional migration to native .NET 4.8, with a backup | after a test in a fresh prefix (Ubuntu VM) - proposal below |
-| 5 | The same in Solidworks-for-Linux | |
+| 5 | The same in Solidworks-on-Linux | |
 
 Each phase is tested with fake prefixes in a temporary HOME (no Wine) and
 on the maintainer's prefix after a full copy of it.
