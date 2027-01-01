@@ -75,4 +75,10 @@ wine 'C:\Program Files\Autodesk\AdskIdentityManager\Current\AdskIdentityManager.
 sleep 5
 wine "$licensing_root/$licensing_version/AdskLicensingService/AdskLicensingService.exe" \
     >>"$inventor_log_root/licensing.log" 2>&1 &
-sleep 5
+# Wait until the service answers at the address in its .data file, as the
+# script launcher does (scripts/lib/licensing.py; INV_LICENSING_WAIT,
+# default 60 s) instead of a fixed pause; Inventor started before it answers
+# can fail its license check.
+if ! python3 -I "$inventor_licensing_wait" "$WINEPREFIX" "$!"; then
+    echo "Inventor: the Licensing Service did not answer at the address in its .data file - continuing" >&2
+fi

@@ -91,4 +91,12 @@
     ];
     note = "DllOverrides winemenubuilder.exe = \"\" in the prefix (config layer) and in the launcher's dllOverrides; the build has no host menus to remove.";
   };
+  "0014-vault-dpi-aware" = {
+    nix = [ "not-applicable" ];
+    note = "dpiAwareness for Connectivity.Vault.exe; the Nix package does not install the Vault client.";
+  };
+  "0015-base-setup-common" = {
+    nix = [ "not-applicable" ];
+    note = "Base setup for AutoCAD and Revit prefixes (migrations/PRODUCTS); the Nix package builds Inventor only.";
+  };
 }

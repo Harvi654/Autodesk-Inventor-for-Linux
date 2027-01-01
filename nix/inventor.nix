@@ -352,6 +352,9 @@ withInventorMeta (overlayfsLib.composeWindowsLayers {
       defaultMode = "system";
     }).extraPreLaunchCommands
     }
+    # The script launcher's wait for the Licensing Service (one file, so
+    # other edits to scripts/ do not rebuild the launcher).
+    inventor_licensing_wait=${../scripts/lib/licensing.py}
     ${builtins.readFile ./launch-services.sh}
   '';
 }) executableName
